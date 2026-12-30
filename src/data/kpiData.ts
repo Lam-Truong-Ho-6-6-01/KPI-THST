@@ -153,7 +153,7 @@ export const COMMON_CRITERIA: CommonCriterion[] = [
 export const SPECIFIC_POSITIONS: PositionGroup[] = [
   {
     position_id: 'hieu_truong',
-    position_name: 'Hiệu trưởng (Nhóm A)',
+    position_name: 'Hiệu trưởng',
     max_score: 70,
     default_coefficient: 0.9,
     default_score: 63,
@@ -262,7 +262,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
   },
   {
     position_id: 'pho_hieu_truong',
-    position_name: 'Phó Hiệu trưởng (Nhóm B)',
+    position_name: 'Phó Hiệu trưởng',
     max_score: 70,
     default_coefficient: 0.9,
     default_score: 63,
@@ -1031,7 +1031,7 @@ export const INITIAL_USERS: KpiUser[] = [
   {
     Email: 'hieutruong.thsoctrang@cantho.edu.vn',
     HoTen: 'Nguyễn Văn Minh',
-    VaiTro: 'Hiệu trưởng (Nhóm A)',
+    VaiTro: 'Hiệu trưởng',
     ToNhom: 'Ban giám hiệu',
     Khung: 'hieu_truong',
     TrangThai: 'ACTIVE',
@@ -1039,7 +1039,7 @@ export const INITIAL_USERS: KpiUser[] = [
   {
     Email: 'phohieutruong.thsoctrang@cantho.edu.vn',
     HoTen: 'Nguyễn Thị Kim Anh',
-    VaiTro: 'Phó Hiệu trưởng (Nhóm B)',
+    VaiTro: 'Phó Hiệu trưởng',
     ToNhom: 'Ban giám hiệu',
     Khung: 'pho_hieu_truong',
     TrangThai: 'ACTIVE',

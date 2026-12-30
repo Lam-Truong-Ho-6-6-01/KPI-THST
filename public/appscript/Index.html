@@ -195,10 +195,10 @@
       <div class="fields">
         <label style="flex:1 1 220px">Email<input type="email" id="admEmail" placeholder="ten.thsoctrang@cantho.edu.vn"></label>
         <label style="flex:1 1 180px">Họ tên<input type="text" id="admName" placeholder="Nguyễn Thị A"></label>
-        <label>Vai trò (theo vị trí việc làm)
+        <label>Vị trí việc làm
           <select id="admRole" onchange="syncAdminRoleDefaults()">
-            <option>Hiệu trưởng (Nhóm A)</option>
-            <option>Phó Hiệu trưởng (Nhóm B)</option>
+            <option>Hiệu trưởng</option>
+            <option>Phó Hiệu trưởng</option>
             <option selected>Giáo viên Tiểu học</option>
             <option>Kế toán – Tài vụ</option>
             <option>Văn thư – Hành chính</option>
@@ -210,20 +210,7 @@
             <option>ADMIN</option>
           </select>
         </label>
-        <label>Vị trí việc làm
-          <select id="admKhung">
-            <option value="hieu_truong">Hiệu trưởng (Nhóm A)</option>
-            <option value="pho_hieu_truong">Phó Hiệu trưởng (Nhóm B)</option>
-            <option value="giao_vien_tieu_hoc" selected>Giáo viên Tiểu học</option>
-            <option value="ke_toan_tai_vu">Kế toán – Tài vụ</option>
-            <option value="van_thu_hanh_chinh">Văn thư – Hành chính</option>
-            <option value="y_te_hoc_duong">Y tế học đường</option>
-            <option value="thu_vien_thiet_bi">Thư viện – Thiết bị</option>
-            <option value="cong_nghe_thong_tin">Nhân viên Công nghệ thông tin (IT)</option>
-            <option value="bao_ve">Nhân viên Bảo vệ</option>
-            <option value="phuc_vu_ban_tru">Nhân viên Phục vụ / Bán trú</option>
-          </select>
-        </label>
+        <input type="hidden" id="admKhung" value="giao_vien_tieu_hoc">
         <label style="flex:1 1 180px">Tổ / Nhóm
           <select id="admTeam">
             <option>Ban giám hiệu</option>
@@ -593,7 +580,7 @@ async function loadUsersAdmin() {
     const r = await call('adminListUsers', sessionToken);
     const list = (r && r.users) || [];
     adminUsersCache = list;
-    let html = '<table class="tbl"><thead><tr><th>Họ tên / Email</th><th>Vai trò / Tổ / Khung</th><th>Quyền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
+    let html = '<table class="tbl"><thead><tr><th>Họ tên / Email</th><th>Vị trí việc làm / Tổ</th><th>Quyền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
     list.forEach((u, idx) => {
       const q = ['Tự đánh giá'];
       if (u.QuyenXacNhan) q.push('Xác nhận');
@@ -602,7 +589,7 @@ async function loadUsersAdmin() {
       const isPrimary = PRIMARY_ADMINS.indexOf(String(u.Email || '').trim().toLowerCase()) !== -1;
       html += `<tr>
         <td><b>${esc(u.HoTen)}</b>${isPrimary ? ' <span class="muted">· Admin gốc</span>' : ''}<div class="muted">${esc(u.Email)}</div></td>
-        <td>${esc(u.VaiTro)}<div class="muted">${esc(u.ToNhom)} · Khung ${esc(u.Khung)}</div></td>
+        <td>${esc(u.VaiTro)}<div class="muted">${esc(u.ToNhom)}</div></td>
         <td>${esc(q.join(' · '))}</td>
         <td>${esc(u.TrangThai)}</td>
         <td><button class="secondary" style="padding:5px 9px;margin-right:4px" onclick="editUserAdmin(${idx})">Phân quyền</button><button class="secondary" style="padding:5px 9px" onclick="promptResetPw('${esc(u.Email)}')">Đặt lại MK</button></td>
@@ -650,9 +637,6 @@ function editUserAdmin(idx) {
   roleSel.value = roleVal || 'Giáo viên Tiểu học';
   const khungSel = document.getElementById('admKhung');
   const kVal = String(u.Khung || 'giao_vien_tieu_hoc').trim();
-  if (kVal && !Array.from(khungSel.options).some(o => o.value === kVal)) {
-    khungSel.add(new Option(kVal, kVal));
-  }
   khungSel.value = kVal || 'giao_vien_tieu_hoc';
   const teamSel = document.getElementById('admTeam');
   const teamVal = String(u.ToNhom || '').trim();
@@ -717,8 +701,8 @@ function handleBatchFile(input) {
 function downloadSampleCsv() {
   const sample = [
     'Email,HoTen,VaiTro,ToNhom,Khung,MatKhau',
-    'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng (Nhóm A),Ban giám hiệu,hieu_truong,Kpi@2026',
-    'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng (Nhóm B),Ban giám hiệu,pho_hieu_truong,',
+    'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng,Ban giám hiệu,hieu_truong,Kpi@2026',
+    'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng,Ban giám hiệu,pho_hieu_truong,',
     'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,'
   ].join('\n');
   const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });

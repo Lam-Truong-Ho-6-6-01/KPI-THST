@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import {
   APPS_SCRIPT_BUGS,
-  KHUNG_LABELS,
   ORG_INFO,
   POSITION_IDS,
   SPECIFIC_POSITIONS,
@@ -253,23 +252,6 @@ export function AdminAndAppsScriptView({
     });
   };
 
-  const handleNewKhungChange = (khung: KhungCode) => {
-    setNewKhung(khung);
-    const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === khung);
-    if (pos && newRole !== 'ADMIN') {
-      setNewRole(pos.position_name);
-      if (khung === 'hieu_truong' || khung === 'pho_hieu_truong') {
-        setNewTeam('Ban giám hiệu');
-      }
-      const d = getDefaultPermissionsForRole(pos.position_name);
-      setNewPerms({
-        canReview: d.canReview,
-        canApprove: d.canApprove,
-        canManageUsers: d.canManageUsers,
-      });
-    }
-  };
-
   const deriveNameFromEmail = (email: string) => {
     const local = email
       .split('@')[0]
@@ -425,8 +407,8 @@ export function AdminAndAppsScriptView({
   const downloadSampleCsv = () => {
     const sample = [
       'Email,HoTen,VaiTro,ToNhom,Khung,MatKhau',
-      'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng (Nhóm A),Ban giám hiệu,hieu_truong,Kpi@2026',
-      'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng (Nhóm B),Ban giám hiệu,pho_hieu_truong,',
+      'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng,Ban giám hiệu,hieu_truong,Kpi@2026',
+      'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng,Ban giám hiệu,pho_hieu_truong,',
       'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,',
       'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ Văn phòng - Đoàn thể,van_thu_hanh_chinh,',
     ].join('\n');
@@ -705,8 +687,8 @@ export function AdminAndAppsScriptView({
                     className="h-9 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
-                  Vai trò
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-3">
+                  Vị trí việc làm
                   <select
                     value={newRole}
                     onChange={(e) => handleRoleSelectChange(e.target.value)}
@@ -715,20 +697,6 @@ export function AdminAndAppsScriptView({
                     {ROLE_OPTIONS.map((r) => (
                       <option key={r} value={r}>
                         {r}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
-                  Vị trí việc làm
-                  <select
-                    value={newKhung}
-                    onChange={(e) => handleNewKhungChange(e.target.value as KhungCode)}
-                    className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-slate-900"
-                  >
-                    {Object.entries(KHUNG_LABELS).map(([code, label]) => (
-                      <option key={code} value={code}>
-                        {label}
                       </option>
                     ))}
                   </select>
@@ -846,9 +814,9 @@ export function AdminAndAppsScriptView({
               (bắt buộc đuôi <code className="font-mono text-slate-700">.thsoctrang@cantho.edu.vn</code>).
             </p>
 
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-                Vai trò mặc định (khi chỉ up email)
+                Vị trí việc làm mặc định (khi chỉ up email)
                 <select
                   value={batchDefaultRole}
                   onChange={(e) => {
@@ -879,25 +847,6 @@ export function AdminAndAppsScriptView({
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-                Vị trí việc làm mặc định
-                <select
-                  value={batchDefaultKhung}
-                  onChange={(e) => {
-                    const k = e.target.value as KhungCode;
-                    setBatchDefaultKhung(k);
-                    const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === k);
-                    if (pos) setBatchDefaultRole(pos.position_name);
-                  }}
-                  className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-normal text-slate-900"
-                >
-                  {Object.entries(KHUNG_LABELS).map(([code, label]) => (
-                    <option key={code} value={code}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             <textarea
@@ -922,7 +871,7 @@ export function AdminAndAppsScriptView({
                       <th className="px-3 py-1.5 font-medium">Dòng</th>
                       <th className="px-3 py-1.5 font-medium">Email</th>
                       <th className="px-3 py-1.5 font-medium">Họ tên</th>
-                      <th className="px-3 py-1.5 font-medium">Vai trò · Tổ · Khung</th>
+                      <th className="px-3 py-1.5 font-medium">Vị trí việc làm · Tổ</th>
                       <th className="px-3 py-1.5 font-medium">Kiểm tra</th>
                     </tr>
                   </thead>
@@ -933,7 +882,7 @@ export function AdminAndAppsScriptView({
                         <td className="px-3 py-1.5 font-mono text-slate-800">{r.email || '—'}</td>
                         <td className="px-3 py-1.5 text-slate-900">{r.name || '—'}</td>
                         <td className="px-3 py-1.5 text-slate-600">
-                          {r.role} · {r.team} · {r.khung}
+                          {r.role} · {r.team}
                         </td>
                         <td
                           className={`px-3 py-1.5 font-medium ${
@@ -997,7 +946,7 @@ export function AdminAndAppsScriptView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                   <th className="px-4 py-2.5 font-medium">Tài khoản</th>
-                  <th className="px-4 py-2.5 font-medium">Vai trò / Tổ / Khung</th>
+                  <th className="px-4 py-2.5 font-medium">Vị trí việc làm / Tổ</th>
                   <th className="px-4 py-2.5 font-medium">Quyền được cấp</th>
                   <th className="px-4 py-2.5 font-medium">Trạng thái</th>
                   {canManageUsers && (
@@ -1009,6 +958,8 @@ export function AdminAndAppsScriptView({
                 {users.map((u) => {
                   const isSelf = u.Email.toLowerCase() === currentUser.Email.toLowerCase();
                   const isPrimaryAdmin = isPrimaryAdminEmail(u.Email);
+                  const posLabel = getPositionLabel(u.Khung, u.VaiTro);
+                  const showPosHint = u.VaiTro.trim().toUpperCase() !== posLabel.trim().toUpperCase();
                   return (
                     <tr key={u.Email} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
@@ -1030,7 +981,8 @@ export function AdminAndAppsScriptView({
                       <td className="px-4 py-3 text-xs text-slate-700">
                         <div className="font-medium">{u.VaiTro}</div>
                         <div className="text-slate-500">
-                          {u.ToNhom} · {getPositionLabel(u.Khung, u.VaiTro)}
+                          {u.ToNhom}
+                          {showPosHint ? ` · ${posLabel}` : ''}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
@@ -1291,12 +1243,12 @@ export function AdminAndAppsScriptView({
             </div>
             <form onSubmit={handleSaveEdit} className="mt-4 space-y-3">
               <div className="space-y-1.5">
-                <div className="text-xs font-medium text-slate-600">Chọn nhanh vai trò phân quyền</div>
+                <div className="text-xs font-medium text-slate-600">Chọn nhanh vị trí việc làm</div>
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     { role: 'Giáo viên Tiểu học', label: 'Giáo viên Tiểu học' },
-                    { role: 'Phó Hiệu trưởng (Nhóm B)', label: 'Phó Hiệu trưởng' },
-                    { role: 'Hiệu trưởng (Nhóm A)', label: 'Hiệu trưởng' },
+                    { role: 'Phó Hiệu trưởng', label: 'Phó Hiệu trưởng' },
+                    { role: 'Hiệu trưởng', label: 'Hiệu trưởng' },
                   ].map((preset) => {
                     const active = editRole.toUpperCase() === preset.role.toUpperCase();
                     return (
@@ -1344,8 +1296,8 @@ export function AdminAndAppsScriptView({
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  Vai trò (theo vị trí việc làm)
+                <label className="flex flex-col gap-1 text-xs text-slate-600 sm:col-span-2">
+                  Vị trí việc làm
                   <select
                     value={editRole}
                     onChange={(e) => applyEditRolePreset(e.target.value)}
@@ -1357,27 +1309,6 @@ export function AdminAndAppsScriptView({
                     {ROLE_OPTIONS.map((r) => (
                       <option key={r} value={r}>
                         {r}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  Vị trí việc làm
-                  <select
-                    value={editKhung}
-                    onChange={(e) => {
-                      const k = e.target.value as KhungCode;
-                      setEditKhung(k);
-                      const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === k);
-                      if (pos && editRole !== 'ADMIN') {
-                        setEditRole(pos.position_name);
-                      }
-                    }}
-                    className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
-                  >
-                    {Object.entries(KHUNG_LABELS).map(([code, label]) => (
-                      <option key={code} value={code}>
-                        {label}
                       </option>
                     ))}
                   </select>
