@@ -4,6 +4,8 @@ import { ORG_INFO } from '../data/kpiData';
 import { verifyPassword } from '../lib/auth';
 import { gasCall, isGasConnected, mapGasUser } from '../lib/gasClient';
 import { isValidSchoolEmail } from '../lib/kpiEngine';
+import { OfflineIndicator } from './OfflineIndicator';
+import { PWAInstallButton } from './PWAInstallButton';
 import type { KpiUser } from '../types/kpi';
 
 interface LoginViewProps {
@@ -134,7 +136,12 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
             {submitting ? 'Đang kiểm tra...' : 'Đăng nhập'}
           </button>
         </form>
+
+        <div className="mt-4 empty:hidden">
+          <PWAInstallButton variant="login" />
+        </div>
       </div>
+      <OfflineIndicator />
     </div>
   );
 }

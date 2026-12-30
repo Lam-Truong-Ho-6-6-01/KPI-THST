@@ -39,6 +39,8 @@ import { SelfEvaluationView } from './components/SelfEvaluationView';
 import { ReviewApproveView } from './components/ReviewApproveView';
 import { PL3Modal } from './components/PL3Modal';
 import { AdminAndAppsScriptView } from './components/AdminAndAppsScriptView';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 type TabKey = 'self' | 'review' | 'approve' | 'admin';
 
@@ -1029,6 +1031,7 @@ export default function App() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={() => setTab(tab === 'admin' ? 'self' : 'admin')}
@@ -1155,6 +1158,8 @@ export default function App() {
           onPasswordChanged={handlePasswordChanged}
         />
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }
