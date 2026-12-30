@@ -1,0 +1,109 @@
+import type { KpiUser, RoleFlags } from '../types/kpi';
+
+const SESSION_KEY = 'kpi_th_soctrang_session_email_v1';
+export const DEMO_DEFAULT_PASSWORD = 'KPI@2026';
+
+export function generateSalt(length = 16): string {
+  const bytes = new Uint8Array(length);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hashPassword(password: string, salt: string): Promise<string> {
+  const input = `${salt}:${password}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(input);
+    const buffer = await crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Minimal deterministic fallback if Web Crypto is unavailable
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fb-${(h >>> 0).toString(16)}`;
+}
+
+export async function verifyPassword(
+  password: string,
+  salt?: string,
+  expectedHash?: string
+): Promise<boolean> {
+  if (!salt || !expectedHash) return false;
+  const computed = await hashPassword(password, salt);
+  return computed === expectedHash;
+}
+
+export async function createCredentialPair(password: string): Promise<{
+  Salt: string;
+  MatKhauHash: string;
+}> {
+  const Salt = generateSalt();
+  const MatKhauHash = await hashPassword(password, Salt);
+  return { Salt, MatKhauHash };
+}
+
+export function generateTempPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  let out = 'ST@';
+  for (let i = 0; i < bytes.length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
+
+export function getDefaultPermissionsForRole(vaiTro?: string): RoleFlags {
+  const r = String(vaiTro || '').toUpperCase();
+  const isAdmin = r.includes('ADMIN') || r.includes('QUAN_TRI') || r.includes('QUẢN TRỊ');
+  const isPrincipal = isAdmin || r.includes('HIEU_TRUONG') || r.includes('HIỆU TRƯỞNG');
+  const isVice = r.includes('PHT') || r.includes('PHÓ HIỆU TRƯỞNG') || r.includes('PHO_HIEU_TRUONG');
+  const isLead = r.includes('TO_TRUONG') || r.includes('TỔ TRƯỞNG');
+  return {
+    isAdmin,
+    canReview: isAdmin || isLead || isVice || isPrincipal,
+    canApprove: isAdmin || (isPrincipal && !isVice),
+    canManageUsers: isAdmin,
+  };
+}
+
+export function resolvePermissions(user?: KpiUser | null): RoleFlags {
+  if (!user) {
+    return { isAdmin: false, canReview: false, canApprove: false, canManageUsers: false };
+  }
+  const defaults = getDefaultPermissionsForRole(user.VaiTro);
+  if (!user.Permissions) return defaults;
+  return {
+    isAdmin: defaults.isAdmin || user.Permissions.canManageUsers,
+    canReview: Boolean(user.Permissions.canReview),
+    canApprove: Boolean(user.Permissions.canApprove),
+    canManageUsers: Boolean(user.Permissions.canManageUsers),
+  };
+}
+
+export function getSessionEmail(): string | null {
+  try {
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSessionEmail(email: string | null): void {
+  try {
+    if (email) localStorage.setItem(SESSION_KEY, email.toLowerCase());
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}

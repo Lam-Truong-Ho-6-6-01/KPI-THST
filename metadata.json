@@ -1,0 +1,6 @@
+{
+  "name": "KPI – TH Sóc Trăng",
+  "description": "Hệ thống đánh giá, xếp loại viên chức và người lao động theo tháng, kèm bộ mã Google Apps Script đã sửa lỗi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

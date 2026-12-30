@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <base target="_top">
+  <style>
+    :root{font-family:Arial,sans-serif;color:#172033;background:#f1f5f9}
+    *{box-sizing:border-box} body{margin:0;padding-bottom:92px}
+    header{background:#1d4ed8;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    header h1{font-size:19px;margin:0 0 3px} header small{opacity:.9}
+    nav.tabs{background:#fff;border-bottom:1px solid #cbd5e1;display:flex;gap:6px;padding:8px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+    nav.tabs button{background:#e2e8f0;color:#1e293b;padding:8px 14px;border-radius:8px;border:0;font-weight:bold;cursor:pointer}
+    nav.tabs button.active{background:#1d4ed8;color:#fff}
+    main{max-width:1080px;margin:16px auto;padding:0 12px}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:14px}
+    .login-card{max-width:420px;margin:40px auto;padding:24px}
+    .muted{color:#64748b;font-size:12.5px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    select,input,textarea{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;max-width:100%}
+    input[type=number]{width:92px} input[type=text],input[type=email],input[type=password],textarea{width:100%}
+    .pw-wrap{position:relative;display:flex;align-items:center}
+    .pw-wrap input{padding-right:64px}
+    .pw-toggle{position:absolute;right:6px;background:transparent;color:#475569;border:0;padding:4px 8px;font-size:12px;font-weight:bold;cursor:pointer;border-radius:6px}
+    .pw-toggle:hover{background:#f1f5f9;color:#0f172a}
+    button{background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:9px 15px;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    button.secondary{background:#e2e8f0;color:#1e293b}
+    button.warn{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+    button.danger{background:#dc2626;color:#fff}
+    button.success{background:#16a34a;color:#fff}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:bold;background:#e2e8f0;color:#334155}
+    .badge.wait{background:#fef3c7;color:#92400e}
+    .badge.pend{background:#dbeafe;color:#1e40af}
+    .badge.ok{background:#dcfce7;color:#166534}
+    .badge.ret{background:#fee2e2;color:#991b1b}
+    .item{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0;background:#fff}
+    .item.inactive{opacity:.6;background:#f8fafc}
+    .item h3{font-size:14.5px;margin:0;flex:1}
+    .fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end}
+    label{font-size:12px;color:#475569;display:flex;flex-direction:column;gap:4px}
+    .inline-check{flex-direction:row;align-items:center;gap:6px;font-weight:bold;color:#1e293b}
+    .alert-red{color:#b91c1c;font-size:12px;font-weight:bold;margin-top:6px}
+    .banner-ret{background:#fee2e2;border:1px solid #f87171;color:#991b1b;padding:12px;border-radius:10px;margin-bottom:10px}
+    .banner-wait{background:#dcfce7;border:1px solid #4ade80;color:#166534;padding:12px;border-radius:10px;margin-bottom:10px}
+    .sticky-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #cbd5e1;padding:10px 16px;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:20}
+    .sticky-inner{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .score-big{font-size:20px;font-weight:bold;color:#1d4ed8}
+    .grade-pill{font-size:15px;font-weight:bold;padding:3px 10px;border-radius:8px;background:#dbeafe;color:#1e3a8a}
+    table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+    table.tbl th, table.tbl td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left}
+    table.tbl th{background:#f8fafc}
+    .stat-grid{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .stat-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;min-width:110px}
+    .stat-box b{font-size:18px;display:block}
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;overflow:auto;padding:20px 10px}
+    .modal{background:#fff;max-width:920px;margin:0 auto;border-radius:12px;padding:18px}
+    @media(max-width:600px){.fields label{flex:1 1 44%}.fields input[type=number]{width:100%}}
+    @media print{
+      body *{visibility:hidden}
+      #pl3Preview,#pl3Preview *{visibility:visible}
+      #pl3Preview{position:absolute;left:0;top:0;width:100%;border:0 !important;padding:0 !important}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>KPI – TH Sóc Trăng</h1>
+    <small>Hệ thống đánh giá, xếp loại viên chức và người lao động (căn cứ nội bộ)</small>
+  </div>
+  <div class="row" id="headerActions" style="display:none">
+    <button class="secondary" style="padding:6px 12px" onclick="openPassModal()">Đổi mật khẩu</button>
+    <button class="secondary" style="padding:6px 12px" onclick="doLogout()">Đăng xuất</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabBar" style="display:none">
+  <button id="tabSelf" class="active" onclick="switchTab('self')">Tự đánh giá</button>
+  <button id="tabReview" style="display:none" onclick="switchTab('review')">Tổ trưởng xác nhận</button>
+  <button id="tabApprove" style="display:none" onclick="switchTab('approve')">Hiệu trưởng phê duyệt</button>
+  <button id="tabAdmin" style="display:none" onclick="switchTab('admin')">Quản lý tài khoản</button>
+</nav>
+
+<main>
+  <section class="card" id="status">Đang tải thông tin tài khoản...</section>
+
+  <!-- LOGIN VIEW -->
+  <section class="card login-card" id="viewLogin" style="display:none">
+    <h2 style="margin-top:0">Đăng nhập hệ thống</h2>
+    <p class="muted" id="loginHint">Nhập Email và Mật khẩu do quản trị viên cấp.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+      <label>Email tài khoản
+        <input type="email" id="loginEmail" placeholder="ten.thsoctrang@cantho.edu.vn" onkeydown="if(event.key==='Enter')doLogin()">
+      </label>
+      <label>Mật khẩu
+        <div class="pw-wrap">
+          <input type="password" id="loginPassword" placeholder="Nhập mật khẩu" onkeydown="if(event.key==='Enter')doLogin()">
+          <button type="button" class="pw-toggle" onclick="togglePw('loginPassword', this)">Hiện</button>
+        </div>
+      </label>
+      <div id="loginError" class="alert-red"></div>
+      <button id="btnLogin" onclick="doLogin()">Đăng nhập</button>
+    </div>
+  </section>
+
+  <!-- VIEW 1: TU DANH GIA -->
+  <section id="viewSelf" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <b id="who" style="font-size:16px"></b>
+          <div class="muted" id="role"></div>
+          <div style="margin-top:6px"><span id="statusBadge" class="badge">Nháp</span></div>
+        </div>
+        <div class="row">
+          <label>Kỳ đánh giá<select id="period" onchange="init(this.value)"></select></label>
+          <label>Ngày công thực tế<input type="number" id="workDays" min="0" value="63" oninput="calc()"></label>
+          <label>Ngày làm việc quý<input type="number" id="totalWorkDays" min="1" value="63" oninput="calc()"></label>
+          <button class="secondary" onclick="openPrintModal(boot.user.Email)">Phiếu PL III</button>
+        </div>
+      </div>
+      <div id="stateBanner" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-top:0">I. Tiêu chí chung (30 điểm · không bắt buộc minh chứng)</h2>
+      <div class="muted" style="margin-bottom:8px">Mặc định 0,85 (hoàn thành tốt). Gõ được dấu phẩy, ví dụ 0,9.</div>
+      <div id="common"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-top:0">II. Kết quả nhiệm vụ (70 điểm · <span id="khungLabel"></span>)</h2>
+      <div class="muted" style="margin-bottom:8px">Ưu tiên dán link Google Drive email trường (...thsoctrang@cantho.edu.vn) bật quyền "Người xem".</div>
+      <div id="tasks"></div>
+    </div>
+
+    <div class="card">
+      <label>Tự nhận xét (không bắt buộc)<textarea id="selfComment" rows="2" placeholder="Việc nổi bật, khó khăn trong quý..."></textarea></label>
+      <div id="checkBox" class="alert-red" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: TO TRUONG XAC NHAN -->
+  <section id="viewReview" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div>
+          <h2 style="font-size:17px;margin:0">Xác nhận phiếu thành viên</h2>
+          <div class="muted" id="reviewInfo"></div>
+        </div>
+        <div class="row">
+          <select id="reviewPeriod" onchange="loadList('review')"></select>
+          <select id="reviewFilter" onchange="renderList('review')">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="Chờ xác nhận" selected>Chờ xác nhận</option>
+            <option value="Chờ phê duyệt">Chờ phê duyệt</option>
+            <option value="Trả lại">Trả lại</option>
+            <option value="Đã phê duyệt">Đã phê duyệt</option>
+          </select>
+          <button class="secondary" onclick="loadList('review')">Tải lại</button>
+        </div>
+      </div>
+      <div id="reviewTable"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: HIEU TRUONG PHE DUYET -->
+  <section id="viewApprove" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div>
+          <h2 style="font-size:17px;margin:0">Phê duyệt phiếu toàn trường</h2>
+          <div class="muted">Rà soát tỷ lệ xếp loại A/B/C/D trước khi phê duyệt chính thức.</div>
+        </div>
+        <div class="row">
+          <select id="approvePeriod" onchange="loadList('approve')"></select>
+          <select id="approveFilter" onchange="renderList('approve')">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="Chờ phê duyệt" selected>Chờ phê duyệt</option>
+            <option value="Đã phê duyệt">Đã phê duyệt</option>
+            <option value="Chờ xác nhận">Chờ xác nhận</option>
+            <option value="Trả lại">Trả lại</option>
+          </select>
+          <button class="success" onclick="approveAll()">Duyệt tất cả đang chờ</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="approveStats"></div>
+      <div id="approveTable"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: ADMIN QUAN LY TAI KHOAN & PHAN QUYEN -->
+  <section id="viewAdmin" style="display:none">
+    <div class="card">
+      <h2 style="font-size:17px;margin-top:0">Cấp tài khoản &amp; phân quyền giáo viên</h2>
+      <div class="fields">
+        <label style="flex:1 1 220px">Email<input type="email" id="admEmail" placeholder="ten.thsoctrang@cantho.edu.vn"></label>
+        <label style="flex:1 1 180px">Họ tên<input type="text" id="admName" placeholder="Nguyễn Thị A"></label>
+        <label>Vai trò
+          <select id="admRole" onchange="syncAdminRoleDefaults()">
+            <option>GIÁO VIÊN CHỦ NHIỆM</option>
+            <option>GIÁO VIÊN BỘ MÔN</option>
+            <option>TỔ TRƯỞNG</option>
+            <option>TỔNG PHỤ TRÁCH ĐỘI</option>
+            <option>NHÂN VIÊN VĂN THƯ</option>
+            <option>PHÓ HIỆU TRƯỞNG</option>
+            <option>HIỆU TRƯỞNG</option>
+            <option>ADMIN</option>
+          </select>
+        </label>
+        <label>Khung
+          <select id="admKhung">
+            <option>A</option><option>B</option><option selected>C</option>
+            <option>D</option><option>Đ</option><option>E</option><option>G</option>
+          </select>
+        </label>
+        <label style="flex:1 1 180px">Tổ / Nhóm
+          <select id="admTeam">
+            <option>Ban giám hiệu</option>
+            <option>Ban quản trị</option>
+            <option>Tổ chuyên môn khối 1</option>
+            <option>Tổ chuyên môn khối 2</option>
+            <option>Tổ chuyên môn khối 3</option>
+            <option selected>Tổ chuyên môn khối 4</option>
+            <option>Tổ chuyên môn khối 5</option>
+            <option>Tổ bộ môn</option>
+            <option>Tổ Văn phòng - Đoàn thể</option>
+          </select>
+        </label>
+        <label style="flex:1 1 160px">Mật khẩu tạm<input type="text" id="admPass" placeholder="Tối thiểu 6 ký tự"></label>
+      </div>
+      <div class="fields" style="margin-top:10px">
+        <label class="inline-check"><input type="checkbox" id="admQXN"> Quyền Xác nhận</label>
+        <label class="inline-check"><input type="checkbox" id="admQPD"> Quyền Phê duyệt</label>
+        <label class="inline-check"><input type="checkbox" id="admQAD"> Quyền Admin</label>
+        <button onclick="adminCreateOrUpdate()">Lưu tài khoản</button>
+        <span id="admMsg" class="muted"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="font-size:17px;margin:0">Tải lên / khởi tạo hàng loạt tài khoản giáo viên (CSV / TXT)</h2>
+        <div class="row">
+          <button class="secondary" style="padding:6px 12px" onclick="downloadSampleCsv()">Tải file mẫu CSV</button>
+          <input type="file" id="batchFileInput" accept=".csv,.txt,text/csv,text/plain" onchange="handleBatchFile(this)" style="max-width:220px;padding:4px">
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:6px">Mỗi dòng: <code>Email, HoTen, VaiTro, ToNhom, Khung, MatKhau</code> (bỏ trống mật khẩu sẽ tự tạo; bắt buộc đuôi <b>.thsoctrang@cantho.edu.vn</b>).</div>
+      <textarea id="batchText" rows="4" placeholder="nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, GIÁO VIÊN CHỦ NHIỆM, Tổ chuyên môn khối 1, C, Kpi@2026"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button onclick="adminBatchUpload()">Khởi tạo tài khoản hợp lệ</button>
+        <button class="success" id="btnDownloadIssued" style="display:none" onclick="downloadIssuedCsv()">Tải danh sách mật khẩu tạm (.csv)</button>
+        <span id="batchMsg" class="muted"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">Danh sách tài khoản</h3>
+        <button class="secondary" onclick="loadUsersAdmin()">Tải lại</button>
+      </div>
+      <div id="adminUsersTable"></div>
+    </div>
+  </section>
+</main>
+
+<!-- STICKY BAR FOR SELF VIEW -->
+<div class="sticky-bar" id="stickyBar" style="display:none">
+  <div class="sticky-inner">
+    <div>
+      <span class="score-big" id="total">0,0</span> / 100 điểm &nbsp;
+      <span class="grade-pill" id="grade">D</span>
+      <span class="muted" id="splitScore" style="margin-left:8px"></span>
+    </div>
+    <div class="row">
+      <span id="message" class="muted"></span>
+      <button class="warn" id="btnWithdraw" style="display:none" onclick="withdraw()">Rút lại phiếu để sửa</button>
+      <button class="secondary" id="btnDraft" onclick="save(false)">Lưu nháp</button>
+      <button id="btnSubmit" onclick="save(true)">Gửi đánh giá</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DOI MAT KHAU -->
+<div class="modal-bg" id="passModal">
+  <div class="modal" style="max-width:440px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">Đổi mật khẩu</h3>
+      <button class="secondary" onclick="closeModal('passModal')">Đóng</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <label>Mật khẩu hiện tại
+        <div class="pw-wrap">
+          <input type="password" id="oldPw">
+          <button type="button" class="pw-toggle" onclick="togglePw('oldPw', this)">Hiện</button>
+        </div>
+      </label>
+      <label>Mật khẩu mới (tối thiểu 6 ký tự)
+        <div class="pw-wrap">
+          <input type="password" id="newPw">
+          <button type="button" class="pw-toggle" onclick="togglePw('newPw', this)">Hiện</button>
+        </div>
+      </label>
+      <div id="pwMsg" class="alert-red"></div>
+      <button onclick="doChangePassword()">Lưu mật khẩu mới</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: XEM CHI TIET & XAC NHAN / PHE DUYET -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0" id="detailTitle">Chi tiết phiếu</h3>
+      <button class="secondary" onclick="closeModal('detailModal')">Đóng</button>
+    </div>
+    <div id="detailBody"></div>
+    <div id="detailActions" style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px"></div>
+  </div>
+</div>
+
+<!-- MODAL: PHIEU PHU LUC III (WORD / IN A4) -->
+<div class="modal-bg" id="printModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">Phiếu Phụ lục III (Khổ A4 · Times New Roman)</h3>
+      <div class="row">
+        <button class="secondary" onclick="exportWord()">Tải Word (.doc)</button>
+        <button onclick="printA4()">In / Lưu PDF</button>
+        <button class="secondary" onclick="closeModal('printModal')">Đóng</button>
+      </div>
+    </div>
+    <div class="card" style="background:#f8fafc">
+      <div class="muted" style="margin-bottom:6px"><b>Phần IV – Tự ghi trước khi xuất phiếu</b></div>
+      <label style="margin-bottom:6px">1. Giải trình nhiệm vụ chậm, chưa hoàn thành; nguyên nhân khách quan
+        <textarea id="p4GiaiTrinh" rows="2"></textarea></label>
+      <label style="margin-bottom:8px">4. Ý kiến bảo lưu, kiến nghị (nếu có)
+        <textarea id="p4KienNghi" rows="2"></textarea></label>
+      <button class="secondary" onclick="savePartIVFromModal()">Lưu phần IV &amp; cập nhật xem trước</button>
+      <span id="p4Msg" class="muted" style="margin-left:8px"></span>
+    </div>
+    <div id="pl3Preview" style="border:1px solid #cbd5e1;padding:16px;background:#fff;overflow:auto"></div>
+  </div>
+</div>
+
+<script>
+const TOKEN_KEY = 'kpi_st_session_token';
+let sessionToken = '';
+try { sessionToken = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+
+let boot = null, locked = false;
+let cacheList = { review: [], approve: [] };
+let currentPL3Data = null;
+
+window.onerror = function(msg) {
+  const s = document.getElementById('status');
+  if (s) {
+    s.style.display = 'block';
+    s.innerHTML = '<div class="alert-red">Lỗi giao diện: ' + esc(msg) + '</div>';
+  }
+};
+
+function call(fn, ...args) {
+  return new Promise((res, rej) => {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      rej(new Error('Không tìm thấy môi trường Google Apps Script (google.script.run).'));
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(res)
+      .withFailureHandler(err => rej(err instanceof Error ? err : new Error(err && err.message ? err.message : String(err))))
+      [fn](...args);
+  });
+}
+
+function toNum(v) { return Number(String(v ?? '').replace(',', '.')) || 0; }
+function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+function fmt(n, d = 1) { return Number(n || 0).toFixed(d).replace('.', ','); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function badgeClass(st) {
+  if (st === 'Chờ xác nhận') return 'badge wait';
+  if (st === 'Chờ phê duyệt') return 'badge pend';
+  if (st === 'Đã phê duyệt') return 'badge ok';
+  if (st === 'Trả lại') return 'badge ret';
+  return 'badge';
+}
+function rateToCoef(r) {
+  if (r >= 0.95) return Math.min(0.90, 0.85 + (r - 0.95));
+  if (r >= 0.50) return 0.50 + (r - 0.50) * (0.34 / 0.45);
+  return r * 0.98;
+}
+function calcBonus(type, earlyDays, assigned, completed) {
+  if (type === 'V1') {
+    if (assigned <= 0) return 0;
+    const steps = Math.floor(((completed - assigned) / assigned) * 100 / 10);
+    return steps >= 1 ? Math.min(0.06, steps * 0.02) : 0;
+  }
+  if (type === 'V2') return earlyDays >= 10 ? 0.04 : earlyDays >= 5 ? 0.03 : earlyDays >= 2 ? 0.02 : 0;
+  if (type === 'V3' || type === 'V5') return 0.03;
+  if (type === 'V4') return 0.05;
+  return 0;
+}
+
+function switchTab(tab) {
+  ['self', 'review', 'approve', 'admin'].forEach(t => {
+    const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+    const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (view) view.style.display = (t === tab) ? 'block' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+  document.getElementById('stickyBar').style.display = (tab === 'self') ? 'block' : 'none';
+  if (tab === 'review') loadList('review');
+  if (tab === 'approve') loadList('approve');
+  if (tab === 'admin') loadUsersAdmin();
+}
+
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? 'Ẩn' : 'Hiện';
+}
+
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function openPassModal() {
+  document.getElementById('oldPw').value = '';
+  document.getElementById('newPw').value = '';
+  document.getElementById('pwMsg').textContent = '';
+  document.getElementById('passModal').style.display = 'block';
+}
+
+const PRIMARY_ADMINS = ['zztruongzz55@gmail.com', 'hieutranlam1502@gmail.com'];
+const SCHOOL_EMAIL_RE = /^[a-z0-9._-]+\.thsoctrang@cantho\.edu\.vn$/i;
+let lastIssuedRows = [];
+
+function isValidEduOrAdmin(em) {
+  const s = String(em || '').trim().toLowerCase();
+  return PRIMARY_ADMINS.indexOf(s) !== -1 || SCHOOL_EMAIL_RE.test(s);
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  if (!isValidEduOrAdmin(email)) {
+    errEl.textContent = 'Vui lòng đăng nhập bằng email giáo dục Sóc Trăng (...thsoctrang@cantho.edu.vn) hoặc tài khoản quản trị được cấp.';
+    return;
+  }
+  try {
+    const r = await call('loginUser', email, pw);
+    if (!r || !r.ok) { errEl.textContent = (r && r.message) || 'Đăng nhập thất bại.'; return; }
+    sessionToken = r.token;
+    try { localStorage.setItem(TOKEN_KEY, sessionToken); } catch (e) {}
+    document.getElementById('viewLogin').style.display = 'none';
+    await init('');
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function doLogout() {
+  try { await call('logoutUser', sessionToken); } catch (e) {}
+  sessionToken = '';
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  document.getElementById('tabBar').style.display = 'none';
+  document.getElementById('headerActions').style.display = 'none';
+  document.getElementById('stickyBar').style.display = 'none';
+  ['viewSelf','viewReview','viewApprove','viewAdmin'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.getElementById('viewLogin').style.display = 'block';
+}
+
+async function doChangePassword() {
+  const oldPw = document.getElementById('oldPw').value;
+  const newPw = document.getElementById('newPw').value;
+  const msg = document.getElementById('pwMsg');
+  msg.textContent = '';
+  try {
+    await call('changeOwnPassword', sessionToken, oldPw, newPw);
+    closeModal('passModal');
+    alert('Đã đổi mật khẩu thành công.');
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+async function init(periodCode) {
+  const s = document.getElementById('status');
+  try {
+    const res = await call('getBootstrap', periodCode || '', sessionToken);
+    if (!res) throw new Error('Server trả về dữ liệu rỗng.');
+    boot = res;
+    if (!boot.authorized) {
+      s.style.display = 'none';
+      document.getElementById('tabBar').style.display = 'none';
+      document.getElementById('headerActions').style.display = 'none';
+      document.getElementById('stickyBar').style.display = 'none';
+      document.getElementById('viewLogin').style.display = 'block';
+      document.getElementById('loginHint').textContent = boot.message || 'Nhập Email và Mật khẩu.';
+      return;
+    }
+    s.style.display = 'none';
+    document.getElementById('viewLogin').style.display = 'none';
+    document.getElementById('headerActions').style.display = 'flex';
+    document.getElementById('tabBar').style.display = 'flex';
+    document.getElementById('tabReview').style.display = boot.roleFlags.canReview ? 'inline-block' : 'none';
+    document.getElementById('tabApprove').style.display = boot.roleFlags.canApprove ? 'inline-block' : 'none';
+    document.getElementById('tabAdmin').style.display = boot.roleFlags.canManageUsers ? 'inline-block' : 'none';
+
+    document.getElementById('viewSelf').style.display = 'block';
+    document.getElementById('stickyBar').style.display = 'block';
+    document.getElementById('who').textContent = boot.user.HoTen;
+    document.getElementById('role').textContent = boot.user.VaiTro + ' · ' + boot.user.ToNhom + ' · Khung ' + boot.user.Khung;
+    document.getElementById('khungLabel').textContent = 'Nhóm ' + boot.user.Khung;
+
+    const fmtQuarter = (p) => {
+      const raw = String((p && (p.Thang || p.MaKy)) || '').trim();
+      if (!raw) return '';
+      return /^qu[ýy]/i.test(raw) ? raw : ('Quý ' + raw);
+    };
+    ['period', 'reviewPeriod', 'approvePeriod'].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '';
+      boot.periods.forEach(x => {
+        const opt = new Option(fmtQuarter(x) + ' · ' + x.NamHoc, x.MaKy);
+        if (String(x.MaKy) === String(boot.selectedPeriod)) opt.selected = true;
+        sel.add(opt);
+      });
+    });
+
+    const sub = boot.submission;
+    const st = sub ? String(sub.TrangThai) : 'Nháp';
+    locked = (st === 'Chờ xác nhận' || st === 'Chờ phê duyệt' || st === 'Đã phê duyệt');
+    const badge = document.getElementById('statusBadge');
+    badge.textContent = st;
+    badge.className = badgeClass(st);
+
+    const banner = document.getElementById('stateBanner');
+    banner.innerHTML = '';
+    if (st === 'Trả lại' && sub && sub.LyDoTraLai) {
+      banner.innerHTML = '<div class="banner-ret"><b>Phiếu được trả lại để bổ sung:</b> ' + esc(sub.LyDoTraLai) + '</div>';
+    } else if (st === 'Chờ xác nhận') {
+      banner.innerHTML = '<div class="banner-wait">Phiếu đã gửi. Trạng thái: <b>Chờ xác nhận</b>.</div>';
+    } else if (st === 'Chờ phê duyệt') {
+      banner.innerHTML = '<div class="banner-wait">Đã xác nhận bởi <b>' + esc((sub && sub.NguoiXacNhan) || '') + '</b>. Đang chờ phê duyệt.</div>';
+    } else if (st === 'Đã phê duyệt') {
+      banner.innerHTML = '<div class="banner-wait">Phiếu <b>đã phê duyệt</b> bởi <b>' + esc((sub && sub.NguoiPheDuyet) || '') + '</b>.</div>';
+    }
+
+    document.getElementById('workDays').value = sub ? (sub.NgayCong || 63) : 63;
+    document.getElementById('totalWorkDays').value = sub ? (sub.NgayLamViec || 63) : 63;
+    document.getElementById('selfComment').value = sub ? (sub.TuNhanXet || '') : '';
+    ['workDays','totalWorkDays','selfComment'].forEach(id => document.getElementById(id).disabled = locked);
+    document.getElementById('btnDraft').style.display = locked ? 'none' : 'inline-block';
+    document.getElementById('btnSubmit').style.display = locked ? 'none' : 'inline-block';
+    document.getElementById('btnWithdraw').style.display = (st === 'Chờ xác nhận') ? 'inline-block' : 'none';
+
+    const savedMap = {};
+    (boot.savedScores || []).forEach(r => savedMap[r.MaTieuChi] = r);
+    renderCommon(boot.common, savedMap);
+    renderTasks(boot.tasks, savedMap);
+    calc();
+
+    if (boot.user.MustChangePassword) openPassModal();
+  } catch (e) {
+    s.style.display = 'block';
+    s.innerHTML = '<b>Không tải được dữ liệu</b><p class="alert-red">' + esc(e.message) + '</p>';
+  }
+}
+
+/* ==================== ADMIN USERS ==================== */
+let adminUsersCache = [];
+async function loadUsersAdmin() {
+  const host = document.getElementById('adminUsersTable');
+  host.innerHTML = '<div class="muted">Đang tải...</div>';
+  try {
+    const r = await call('adminListUsers', sessionToken);
+    const list = (r && r.users) || [];
+    adminUsersCache = list;
+    let html = '<table class="tbl"><thead><tr><th>Họ tên / Email</th><th>Vai trò / Tổ / Khung</th><th>Quyền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
+    list.forEach((u, idx) => {
+      const q = ['Tự đánh giá'];
+      if (u.QuyenXacNhan) q.push('Xác nhận');
+      if (u.QuyenPheDuyet) q.push('Phê duyệt');
+      if (u.QuyenAdmin) q.push('Admin');
+      const isPrimary = PRIMARY_ADMINS.indexOf(String(u.Email || '').trim().toLowerCase()) !== -1;
+      html += `<tr>
+        <td><b>${esc(u.HoTen)}</b>${isPrimary ? ' <span class="muted">· Admin gốc</span>' : ''}<div class="muted">${esc(u.Email)}</div></td>
+        <td>${esc(u.VaiTro)}<div class="muted">${esc(u.ToNhom)} · Khung ${esc(u.Khung)}</div></td>
+        <td>${esc(q.join(' · '))}</td>
+        <td>${esc(u.TrangThai)}</td>
+        <td><button class="secondary" style="padding:5px 9px;margin-right:4px" onclick="editUserAdmin(${idx})">Phân quyền</button><button class="secondary" style="padding:5px 9px" onclick="promptResetPw('${esc(u.Email)}')">Đặt lại MK</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    host.innerHTML = html;
+  } catch (e) {
+    host.innerHTML = '<div class="alert-red">' + esc(e.message) + '</div>';
+  }
+}
+
+function syncAdminRoleDefaults() {
+  const r = String(document.getElementById('admRole').value || '').toUpperCase();
+  const isAdmin = r.includes('ADMIN');
+  const isHT = isAdmin || (r.includes('HIỆU TRƯỞNG') && !r.includes('PHÓ'));
+  const isPHT = r.includes('PHÓ HIỆU TRƯỞNG');
+  const isTT = r.includes('TỔ TRƯỞNG');
+  document.getElementById('admQXN').checked = isAdmin || isHT || isPHT || isTT;
+  document.getElementById('admQPD').checked = isAdmin || isHT;
+  document.getElementById('admQAD').checked = isAdmin;
+  const k = isPHT ? 'B' : (r.includes('HIỆU TRƯỞNG') ? 'A' : isTT ? 'E' : r.includes('TỔNG PHỤ TRÁCH') ? 'Đ' : r.includes('BỘ MÔN') ? 'D' : r.includes('VĂN THƯ') ? 'G' : 'C');
+  document.getElementById('admKhung').value = k;
+}
+
+function editUserAdmin(idx) {
+  const u = adminUsersCache[idx];
+  if (!u) return;
+  document.getElementById('admEmail').value = u.Email || '';
+  document.getElementById('admName').value = u.HoTen || '';
+  document.getElementById('admRole').value = u.VaiTro || 'GIÁO VIÊN CHỦ NHIỆM';
+  document.getElementById('admKhung').value = u.Khung || 'C';
+  const teamSel = document.getElementById('admTeam');
+  const teamVal = String(u.ToNhom || '').trim();
+  if (teamVal && !Array.from(teamSel.options).some(o => o.value === teamVal)) {
+    teamSel.add(new Option(teamVal, teamVal));
+  }
+  teamSel.value = teamVal || 'Tổ chuyên môn khối 4';
+  document.getElementById('admPass').value = '';
+  document.getElementById('admQXN').checked = !!u.QuyenXacNhan;
+  document.getElementById('admQPD').checked = !!u.QuyenPheDuyet;
+  document.getElementById('admQAD').checked = !!u.QuyenAdmin;
+  document.getElementById('admMsg').textContent = 'Đang chỉnh sửa phân quyền cho ' + u.Email + ' (bấm "Lưu tài khoản").';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function adminCreateOrUpdate() {
+  const msg = document.getElementById('admMsg');
+  msg.textContent = 'Đang lưu...';
+  try {
+    await call('adminSaveUser', sessionToken, {
+      Email: document.getElementById('admEmail').value,
+      HoTen: document.getElementById('admName').value,
+      VaiTro: document.getElementById('admRole').value,
+      Khung: document.getElementById('admKhung').value,
+      ToNhom: document.getElementById('admTeam').value,
+      Password: document.getElementById('admPass').value,
+      TrangThai: 'ACTIVE',
+      QuyenXacNhan: document.getElementById('admQXN').checked,
+      QuyenPheDuyet: document.getElementById('admQPD').checked,
+      QuyenAdmin: document.getElementById('admQAD').checked
+    });
+    msg.textContent = 'Đã lưu tài khoản.';
+    loadUsersAdmin();
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+async function promptResetPw(email) {
+  const np = prompt('Nhập mật khẩu tạm mới (tối thiểu 6 ký tự) cho ' + email + ':');
+  if (!np) return;
+  try {
+    await call('adminResetPassword', sessionToken, email, np);
+    alert('Đã đặt lại mật khẩu cho ' + email);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function handleBatchFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('batchText').value = String(reader.result || '').replace(/^\ufeff/, '');
+    document.getElementById('batchMsg').textContent = 'Đã đọc file "' + file.name + '". Bấm "Khởi tạo tài khoản hợp lệ".';
+  };
+  reader.readAsText(file, 'utf-8');
+  input.value = '';
+}
+
+function downloadSampleCsv() {
+  const sample = [
+    'Email,HoTen,VaiTro,ToNhom,Khung,MatKhau',
+    'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,GIÁO VIÊN CHỦ NHIỆM,Tổ chuyên môn khối 1,C,Kpi@2026',
+    'tranthib.thsoctrang@cantho.edu.vn,Trần Thị B,GIÁO VIÊN BỘ MÔN,Tổ chuyên môn khối 2,D,'
+  ].join('\n');
+  const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'mau_danh_sach_gv_soctrang.csv';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+async function adminBatchUpload() {
+  const raw = document.getElementById('batchText').value;
+  const msg = document.getElementById('batchMsg');
+  const btnDl = document.getElementById('btnDownloadIssued');
+  btnDl.style.display = 'none';
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+    .filter((l, i) => !(i === 0 && /^email\s*[,;\t]/i.test(l)));
+  const rows = lines.map(line => {
+    const p = line.split(/[,\t;]/).map(s => s.replace(/^"|"$/g, '').trim());
+    return { Email: p[0] || '', HoTen: p[1] || '', VaiTro: p[2] || '', ToNhom: p[3] || '', Khung: p[4] || 'C', Password: p[5] || '' };
+  });
+  if (!rows.length) { msg.textContent = 'Chưa có dữ liệu để tải lên.'; return; }
+  msg.textContent = 'Đang khởi tạo...';
+  try {
+    const r = await call('adminBatchCreateUsers', sessionToken, rows);
+    lastIssuedRows = (r && r.issued) || [];
+    const skipTxt = (r && r.skipped && r.skipped.length) ? (' · Bỏ qua ' + r.skipped.length + ' dòng lỗi/trùng.') : '';
+    msg.textContent = 'Đã khởi tạo ' + (r ? r.created : 0) + ' tài khoản.' + skipTxt;
+    if (lastIssuedRows.length) btnDl.style.display = 'inline-block';
+    loadUsersAdmin();
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+}
+
+function downloadIssuedCsv() {
+  if (!lastIssuedRows.length) return;
+  const header = 'Email,HoTen,VaiTro,ToNhom,Khung,MatKhauTam';
+  const lines = lastIssuedRows.map(r => [r.Email, r.HoTen, r.VaiTro, r.ToNhom, r.Khung, r.MatKhauTam]
+    .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
+  const blob = new Blob(['\ufeff', [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'tai_khoan_da_cap_kpi_soctrang.csv';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* ==================== RENDER & CALC ==================== */
+function renderCommon(items, savedMap) {
+  const host = document.getElementById('common');
+  host.innerHTML = '';
+  items.forEach(x => {
+    const code = x.MaTieuChi, max = Number(x.DiemToiDa || 0), sv = savedMap[code];
+    const coef = sv ? sv.HeSoCoBan : 0.85;
+    const d = document.createElement('div');
+    d.className = 'item'; d.dataset.section = 'I'; d.dataset.code = code; d.dataset.max = max;
+    d.innerHTML = `<div class="row" style="justify-content:space-between">
+      <h3>${esc(code)} · ${esc(x.TenTieuChi)} <span class="muted">(tối đa ${max}đ)</span></h3>
+      <div>Hệ số: <input type="text" data-field="coef" value="${String(coef).replace('.', ',')}" style="width:70px;text-align:center" ${locked ? 'disabled' : ''}> &nbsp; <b data-out="score">0,0</b>đ</div>
+    </div><div class="muted">${esc(x.GhiChu || '')}</div>`;
+    host.appendChild(d);
+  });
+  host.oninput = calc;
+}
+
+function renderTasks(items, savedMap) {
+  const host = document.getElementById('tasks');
+  host.innerHTML = '';
+  items.forEach(x => {
+    const code = x.MaTieuChi, max = Number(x.DiemToiDa || 0), sv = savedMap[code];
+    const active = sv ? (sv.CoPhatSinh === true || sv.CoPhatSinh === 'TRUE') : true;
+    const d = document.createElement('div');
+    d.className = 'item' + (active ? '' : ' inactive'); d.dataset.section = 'II'; d.dataset.code = code; d.dataset.max = max;
+    d.innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <h3>${esc(code)} · ${esc(x.TenCongViec)} <span class="muted">(gốc ${max}đ · <span data-out="effMax">${max}</span>đ)</span></h3>
+        <div><b data-out="score">0,0</b>đ <span class="muted">(hệ số <span data-out="finalCoef">0,00</span>)</span></div>
+      </div>
+      <div class="muted">${esc(x.SanPham || '')}</div>
+      <div class="fields">
+        <label class="inline-check"><input type="checkbox" data-field="active" ${active ? 'checked' : ''} ${locked ? 'disabled' : ''}> Có phát sinh</label>
+        <label>Số được giao<input type="number" min="0" data-field="assigned" value="${sv ? sv.SoDuocGiao : 0}" ${locked ? 'disabled' : ''}></label>
+        <label>Số hoàn thành<input type="number" min="0" data-field="completed" value="${sv ? sv.SoHoanThanh : 0}" ${locked ? 'disabled' : ''}></label>
+        <label>Hệ số (mục MC)<input type="text" data-field="coef" value="${sv ? String(sv.HeSoCoBan).replace('.', ',') : '0,90'}" style="width:76px" ${locked ? 'disabled' : ''}></label>
+        <label style="flex:1 1 240px">Link minh chứng ${code === 'E.1' ? '(không bắt buộc)' : '(bắt buộc)'}<input type="text" data-field="evidence" placeholder="https://drive.google.com/..." value="${sv ? esc(sv.MinhChung || '') : ''}" ${locked ? 'disabled' : ''}></label>
+      </div>
+      <div class="fields">
+        <label>Đề nghị vượt định mức
+          <select data-field="bonusType" ${locked ? 'disabled' : ''}>
+            <option value="">-- Không --</option>
+            <option value="V1" ${sv && sv.LoaiVuot === 'V1' ? 'selected' : ''}>V1: Vượt khối lượng (+0,02/10%)</option>
+            <option value="V2" ${sv && sv.LoaiVuot === 'V2' ? 'selected' : ''}>V2: Vượt tiến độ</option>
+            <option value="V3" ${sv && sv.LoaiVuot === 'V3' ? 'selected' : ''}>V3: Sản phẩm mẫu (+0,03)</option>
+            <option value="V4" ${sv && sv.LoaiVuot === 'V4' ? 'selected' : ''}>V4: Giải pháp áp dụng (+0,05)</option>
+            <option value="V5" ${sv && sv.LoaiVuot === 'V5' ? 'selected' : ''}>V5: Thành tích công nhận (+0,03)</option>
+          </select>
+        </label>
+        <label>Số ngày sớm (V2)<input type="number" min="0" data-field="earlyDays" value="${sv ? (sv.NgaySom || 0) : 0}" ${locked ? 'disabled' : ''}></label>
+        <label style="flex:1 1 220px">Minh chứng vượt<input type="text" data-field="bonusEvidence" value="${sv ? esc(sv.MinhChungVuot || '') : ''}" ${locked ? 'disabled' : ''}></label>
+        <label style="flex:1 1 100%">Ghi chú<input type="text" data-field="note" value="${sv ? esc(sv.GhiChu || '') : ''}" ${locked ? 'disabled' : ''}></label>
+      </div>
+      <div class="alert-red" data-out="warn"></div>`;
+    host.appendChild(d);
+  });
+  host.oninput = calc; host.onchange = calc;
+}
+
+function calc() {
+  let sumI = 0, sumII = 0;
+  const taskEls = Array.from(document.querySelectorAll('#tasks .item'));
+  const activeSum = taskEls.reduce((s, d) => {
+    const act = d.querySelector('[data-field=active]').checked;
+    d.classList.toggle('inactive', !act);
+    return s + (act ? Number(d.dataset.max) : 0);
+  }, 0);
+  const scaleII = activeSum > 0 ? 70 / activeSum : 1;
+
+  document.querySelectorAll('#common .item').forEach(d => {
+    const sc = Number(d.dataset.max) * clamp(toNum(d.querySelector('[data-field=coef]').value), 0, 1);
+    sumI += sc; d.querySelector('[data-out=score]').textContent = fmt(sc, 1);
+  });
+
+  const missing = [];
+  taskEls.forEach(d => {
+    const code = d.dataset.code, act = d.querySelector('[data-field=active]').checked;
+    const effMax = act ? Number(d.dataset.max) * scaleII : 0;
+    d.querySelector('[data-out=effMax]').textContent = fmt(effMax, 1);
+    const assigned = Math.max(0, Number(d.querySelector('[data-field=assigned]').value || 0));
+    const completed = Math.max(0, Number(d.querySelector('[data-field=completed]').value || 0));
+    const ev = d.querySelector('[data-field=evidence]').value.trim();
+    const bType = d.querySelector('[data-field=bonusType]').value;
+    const earlyDays = Math.max(0, Number(d.querySelector('[data-field=earlyDays]').value || 0));
+    const bEv = d.querySelector('[data-field=bonusEvidence]').value.trim();
+    let warn = '', baseCoef = 0;
+    if (act) {
+      if (code !== 'E.1' && !ev) { baseCoef = 0; warn = 'Chưa có minh chứng sản phẩm → hệ số 0,00.'; missing.push(code); }
+      else if (assigned > 0) baseCoef = rateToCoef(Math.min(1, completed / assigned));
+      else baseCoef = clamp(toNum(d.querySelector('[data-field=coef]').value), 0, 0.90);
+      if (bType && !bEv) warn += (warn ? ' ' : '') + 'Thiếu minh chứng vượt định mức.';
+    }
+    const bonus = (act && baseCoef >= 0.90 && ev && bEv && bType) ? calcBonus(bType, earlyDays, assigned, completed) : 0;
+    const finalCoef = Math.min(1, baseCoef + bonus);
+    const sc = act ? effMax * finalCoef : 0;
+    sumII += sc;
+    d.querySelector('[data-out=finalCoef]').textContent = fmt(finalCoef, 2);
+    d.querySelector('[data-out=score]').textContent = fmt(sc, 1);
+    d.querySelector('[data-out=warn]').textContent = warn;
+  });
+
+  const rI = Math.round(sumI * 10) / 10, rII = Math.round(sumII * 10) / 10;
+  const total = Math.min(100, Math.round((rI + rII) * 10) / 10);
+  const wDays = Number(document.getElementById('workDays').value || 0);
+  const tDays = Number(document.getElementById('totalWorkDays').value || 0);
+  const grade = (tDays > 0 && wDays / tDays < 0.5) ? 'Không xếp loại' : total >= 90 ? 'A' : total >= 70 ? 'B' : total >= 50 ? 'C' : 'D';
+  document.getElementById('total').textContent = fmt(total, 1);
+  document.getElementById('grade').textContent = grade;
+  document.getElementById('splitScore').textContent = `(I: ${fmt(rI, 1)}đ · II: ${fmt(rII, 1)}đ)`;
+  document.getElementById('checkBox').textContent = missing.length ? 'Cần kiểm tra: thiếu minh chứng ở mục ' + missing.join(', ') : '';
+}
+
+function collectPayload() {
+  const items = [];
+  document.querySelectorAll('#common .item, #tasks .item').forEach(d => {
+    const get = k => d.querySelector('[data-field=' + k + ']')?.value ?? '';
+    const actEl = d.querySelector('[data-field=active]');
+    items.push({
+      section: d.dataset.section, code: d.dataset.code, maxPoints: Number(d.dataset.max),
+      active: actEl ? actEl.checked : true,
+      assigned: Number(get('assigned') || 0), completed: Number(get('completed') || 0),
+      coefficient: get('coef'), evidence: get('evidence'),
+      bonusType: get('bonusType'), earlyDays: Number(get('earlyDays') || 0),
+      bonusEvidence: get('bonusEvidence'), note: get('note')
+    });
+  });
+  return {
+    period: document.getElementById('period').value,
+    workDays: Number(document.getElementById('workDays').value || 0),
+    totalWorkDays: Number(document.getElementById('totalWorkDays').value || 0),
+    selfComment: document.getElementById('selfComment').value, items
+  };
+}
+
+async function save(isSubmit) {
+  const m = document.getElementById('message');
+  if (isSubmit && !confirm('Gửi phiếu sang trạng thái Chờ xác nhận?')) return;
+  const btnD = document.getElementById('btnDraft'), btnS = document.getElementById('btnSubmit');
+  btnD.disabled = true; btnS.disabled = true;
+  m.textContent = isSubmit ? 'Đang gửi...' : 'Đang lưu...';
+  try {
+    const r = await call(isSubmit ? 'submitEvaluation' : 'saveDraft', collectPayload(), sessionToken);
+    m.textContent = (isSubmit ? 'Đã gửi phiếu' : 'Đã lưu nháp') + ' (' + fmt(r.total, 1) + 'đ · ' + r.grade + ').';
+    if (isSubmit) await init(document.getElementById('period').value);
+  } catch (e) { m.textContent = e.message; alert(e.message); }
+  finally { btnD.disabled = false; btnS.disabled = false; }
+}
+
+async function withdraw() {
+  if (!confirm('Rút lại phiếu về trạng thái Nháp?')) return;
+  try { await call('withdrawSubmission', { period: document.getElementById('period').value }, sessionToken); await init(document.getElementById('period').value); }
+  catch (e) { alert(e.message); }
+}
+
+async function loadList(mode) {
+  const period = document.getElementById(mode + 'Period').value;
+  const host = document.getElementById(mode + 'Table');
+  host.innerHTML = '<div class="muted">Đang tải danh sách...</div>';
+  try {
+    const r = await call('getSubmissionsList', period, mode, sessionToken);
+    cacheList[mode] = (r && r.list) || [];
+    if (mode === 'review') document.getElementById('reviewInfo').textContent = 'Đơn vị: ' + ((r && r.myTeam) || 'Toàn trường') + ' · Tổng ' + cacheList.review.length + ' phiếu';
+    renderList(mode);
+  } catch (e) { host.innerHTML = '<div class="alert-red">' + esc(e.message) + '</div>'; }
+}
+
+function renderList(mode) {
+  const filter = document.getElementById(mode + 'Filter').value;
+  const all = cacheList[mode] || [];
+  const rows = filter === 'ALL' ? all : all.filter(x => x.TrangThai === filter);
+  if (mode === 'approve') {
+    const cnt = { A:0, B:0, C:0, D:0, pending:0, ok:0 };
+    all.forEach(x => { if (cnt[x.XepLoai] !== undefined) cnt[x.XepLoai]++; if (x.TrangThai === 'Chờ phê duyệt') cnt.pending++; if (x.TrangThai === 'Đã phê duyệt') cnt.ok++; });
+    document.getElementById('approveStats').innerHTML = `
+      <div class="stat-box"><span class="muted">Chờ duyệt</span><b>${cnt.pending}</b></div>
+      <div class="stat-box"><span class="muted">Đã duyệt</span><b>${cnt.ok}</b></div>
+      <div class="stat-box"><span class="muted">Loại A</span><b>${cnt.A}</b></div>
+      <div class="stat-box"><span class="muted">Loại B</span><b>${cnt.B}</b></div>
+      <div class="stat-box"><span class="muted">Loại C</span><b>${cnt.C}</b></div>
+      <div class="stat-box"><span class="muted">Loại D</span><b>${cnt.D}</b></div>`;
+  }
+  const host = document.getElementById(mode + 'Table');
+  if (!rows.length) { host.innerHTML = '<div class="muted">Không có phiếu nào phù hợp bộ lọc.</div>'; return; }
+  let html = '<table class="tbl"><thead><tr><th>Họ tên</th><th>Tổ / Khung</th><th>Điểm I / II</th><th>Tổng</th><th>Xếp loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
+  rows.forEach(x => {
+    html += `<tr>
+      <td><b>${esc(x.HoTen)}</b><div class="muted">${esc(x.Email)}</div></td>
+      <td>${esc(x.ToNhom)}<div class="muted">Khung ${esc(x.Khung)}</div></td>
+      <td>${fmt(x.DiemPhanI, 1)} / ${fmt(x.DiemPhanII, 1)}</td>
+      <td><b>${fmt(x.TongDiem, 1)}</b></td><td><b>${esc(x.XepLoai)}</b></td>
+      <td><span class="${badgeClass(x.TrangThai)}">${esc(x.TrangThai)}</span></td>
+      <td><button class="secondary" style="padding:6px 10px" onclick="openDetail('${esc(x.Email)}','${esc(x.MaKy)}','${mode}')">Mở xem</button>
+      <button class="secondary" style="padding:6px 10px" onclick="openPrintModal('${esc(x.Email)}','${esc(x.MaKy)}')">PL III</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  host.innerHTML = html;
+}
+
+async function openDetail(targetEmail, period, mode) {
+  document.getElementById('detailModal').style.display = 'block';
+  document.getElementById('detailBody').innerHTML = '<div class="muted">Đang tải chi tiết...</div>';
+  document.getElementById('detailActions').innerHTML = '';
+  try {
+    const d = await call('getSubmissionDetail', targetEmail, period, sessionToken);
+    const sub = d.submission || {};
+    document.getElementById('detailTitle').textContent = `Phiếu ${d.period.Thang} – ${d.user.HoTen}`;
+    let html = `<div class="muted" style="margin-bottom:8px">Tổ: <b>${esc(d.user.ToNhom)}</b> · Khung: <b>${esc(d.user.Khung)}</b> · Ngày công: <b>${sub.NgayCong || 0}/${sub.NgayLamViec || 0}</b></div>
+      <div style="margin-bottom:10px"><b>Tổng điểm:</b> ${fmt(sub.TongDiem, 1)} · <b>Xếp loại:</b> ${esc(sub.XepLoai || '—')}</div>
+      <table class="tbl"><thead><tr><th>Mã</th><th>Nội dung</th><th>SL giao/HT</th><th>Hệ số</th><th>Điểm</th><th>Minh chứng</th></tr></thead><tbody>`;
+    (d.scores || []).forEach(r => {
+      const evLink = r.MinhChung ? `<a href="${esc(r.MinhChung)}" target="_blank" rel="noopener">Mở MC</a>` : '—';
+      html += `<tr><td><b>${esc(r.MaTieuChi)}</b></td><td>${esc(r.TenTieuChi)}</td><td>${r.Phan === 'II' ? (r.SoDuocGiao + '/' + r.SoHoanThanh) : '—'}</td><td>${fmt(r.HeSoChot, 2)}</td><td>${fmt(r.Diem, 1)}</td><td>${evLink}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('detailBody').innerHTML = html;
+    let actHtml = `<label style="margin-bottom:8px">Nhận xét / Lý do trả lại<textarea id="actionComment" rows="2"></textarea></label><div class="row">`;
+    if (mode === 'review') {
+      if (sub.TrangThai === 'Chờ xác nhận') actHtml += `<button class="success" onclick="doReview('${esc(targetEmail)}','${esc(period)}','confirm')">Xác nhận đạt</button>`;
+      actHtml += `<button class="danger" onclick="doReview('${esc(targetEmail)}','${esc(period)}','return')">Trả lại</button>`;
+    } else {
+      if (sub.TrangThai === 'Chờ phê duyệt') actHtml += `<button class="success" onclick="doApprove('${esc(targetEmail)}','${esc(period)}','approve')">Phê duyệt</button>`;
+      if (sub.TrangThai === 'Đã phê duyệt') actHtml += `<button class="warn" onclick="doApprove('${esc(targetEmail)}','${esc(period)}','unapprove')">Hủy phê duyệt</button>`;
+      actHtml += `<button class="danger" onclick="doApprove('${esc(targetEmail)}','${esc(period)}','return')">Trả lại</button>`;
+    }
+    actHtml += `<button class="secondary" onclick="openPrintModal('${esc(targetEmail)}','${esc(period)}')">Xuất Phiếu PL III</button></div>`;
+    document.getElementById('detailActions').innerHTML = actHtml;
+  } catch (e) { document.getElementById('detailBody').innerHTML = '<div class="alert-red">' + esc(e.message) + '</div>'; }
+}
+
+async function doReview(targetEmail, period, action) {
+  const comment = document.getElementById('actionComment').value.trim();
+  try { await call('reviewAction', { targetEmail, period, action, comment }, sessionToken); closeModal('detailModal'); loadList('review'); }
+  catch (e) { alert(e.message); }
+}
+async function doApprove(targetEmail, period, action) {
+  const comment = document.getElementById('actionComment').value.trim();
+  try { await call('approveAction', { targetEmail, period, action, comment }, sessionToken); closeModal('detailModal'); loadList('approve'); }
+  catch (e) { alert(e.message); }
+}
+async function approveAll() {
+  const period = document.getElementById('approvePeriod').value;
+  if (!confirm('Phê duyệt toàn bộ phiếu đang chờ?')) return;
+  try { const r = await call('approveAction', { period, action: 'approve_all' }, sessionToken); alert('Đã phê duyệt ' + r.count + ' phiếu.'); loadList('approve'); }
+  catch (e) { alert(e.message); }
+}
+
+async function openPrintModal(targetEmail, periodCode) {
+  const p = periodCode || document.getElementById('period').value;
+  document.getElementById('printModal').style.display = 'block';
+  document.getElementById('pl3Preview').innerHTML = '<div class="muted">Đang dựng phiếu Phụ lục III...</div>';
+  try {
+    currentPL3Data = await call('getSubmissionDetail', targetEmail, p, sessionToken);
+    const sub = currentPL3Data.submission || {};
+    document.getElementById('p4GiaiTrinh').value = sub.PhanIV_GiaiTrinh || '';
+    document.getElementById('p4KienNghi').value = sub.PhanIV_KienNghi || '';
+    renderPL3Preview();
+  } catch (e) { document.getElementById('pl3Preview').innerHTML = '<div class="alert-red">' + esc(e.message) + '</div>'; }
+}
+
+async function savePartIVFromModal() {
+  if (!currentPL3Data) return;
+  const gt = document.getElementById('p4GiaiTrinh').value;
+  const kn = document.getElementById('p4KienNghi').value;
+  try {
+    await call('savePartIV', { targetEmail: currentPL3Data.user.Email, period: currentPL3Data.period.MaKy, giaiTrinh: gt, kienNghi: kn }, sessionToken);
+    if (!currentPL3Data.submission) currentPL3Data.submission = {};
+    currentPL3Data.submission.PhanIV_GiaiTrinh = gt;
+    currentPL3Data.submission.PhanIV_KienNghi = kn;
+    document.getElementById('p4Msg').textContent = 'Đã lưu Phần IV.';
+    renderPL3Preview();
+  } catch (e) { alert(e.message); }
+}
+
+function buildPL3Html() {
+  const d = currentPL3Data, u = d.user, sub = d.submission || {}, p = d.period;
+  const org = d.orgInfo || { parentOrg: 'UBND PHƯỜNG SÓC TRĂNG', schoolName: 'TRƯỜNG TIỂU HỌC SÓC TRĂNG', location: 'Sóc Trăng' };
+  const p1 = (d.scores || []).filter(x => x.Phan === 'I');
+  const p2 = (d.scores || []).filter(x => x.Phan === 'II');
+  const roleTitle = String(u.Khung) === 'E' ? 'PHÓ HIỆU TRƯỞNG' : String(u.Khung) === 'B' ? 'HIỆU TRƯỞNG' : 'TỔ TRƯỞNG';
+  const rowsI = p1.map(r => `<tr><td style="text-align:center">${esc(r.MaTieuChi)}</td><td>${esc(r.TenTieuChi)}</td><td style="text-align:center">${fmt(r.DiemToiDaGoc, 0)}</td><td style="text-align:center">${fmt(r.HeSoChot, 2)}</td><td style="text-align:right">${fmt(r.Diem, 1)}</td></tr>`).join('');
+  const rowsII = p2.map(r => `<tr><td style="text-align:center">${esc(r.MaTieuChi)}</td><td>${esc(r.TenTieuChi)}</td><td style="text-align:center">${r.CoPhatSinh ? (r.SoDuocGiao + '/' + r.SoHoanThanh) : 'KPS'}</td><td style="text-align:center">${fmt(r.HeSoChot, 2)}</td><td style="text-align:right">${fmt(r.Diem, 1)}</td></tr>`).join('');
+  return `<div style="font-family:'Times New Roman',serif;font-size:13pt;line-height:1.35;color:#000">
+    <table style="width:100%;border:0"><tr><td style="width:45%;text-align:center;border:0">${esc(org.parentOrg)}<br><b>${esc(org.schoolName)}</b></td><td style="width:55%;text-align:center;border:0"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b></td></tr></table>
+    <p style="text-align:right;font-style:italic">${esc(org.location)}, ngày ..... tháng ..... năm .....</p>
+    <p style="text-align:center"><b>Phụ lục III</b><br><b>PHIẾU THEO DÕI, ĐÁNH GIÁ VIÊN CHỨC, NGƯỜI LAO ĐỘNG ${esc((/^qu[ýy]/i.test(String(p.Thang || p.MaKy || '')) ? String(p.Thang || p.MaKy) : ('Quý ' + String(p.Thang || p.MaKy || ''))).toUpperCase())}</b></p>
+    <p>Họ và tên: <b>${esc(u.HoTen)}</b> · VTVL: <b>${esc(u.VaiTro)} (Khung ${esc(u.Khung)})</b><br>Đơn vị: <b>${esc(u.ToNhom)}</b> · Ngày công: <b>${sub.NgayCong || 0}/${sub.NgayLamViec || 0}</b></p>
+    <p><b>I. Tiêu chí chung (30 điểm)</b></p>
+    <table style="width:100%;border-collapse:collapse;font-size:11.5pt" border="1" cellpadding="4"><tr><th>Mã</th><th>Nội dung</th><th>Tối đa</th><th>Hệ số</th><th>Điểm</th></tr>${rowsI}<tr><td colspan="4" style="text-align:right"><b>Cộng phần I</b></td><td style="text-align:right"><b>${fmt(sub.DiemPhanI, 1)}</b></td></tr></table>
+    <p><b>II. Kết quả nhiệm vụ (70 điểm)</b></p>
+    <table style="width:100%;border-collapse:collapse;font-size:11.5pt" border="1" cellpadding="4"><tr><th>Mã</th><th>Nội dung</th><th>SL giao/HT</th><th>Hệ số</th><th>Điểm</th></tr>${rowsII}<tr><td colspan="4" style="text-align:right"><b>Cộng phần II</b></td><td style="text-align:right"><b>${fmt(sub.DiemPhanII, 1)}</b></td></tr></table>
+    <p><b>III. Tổng hợp:</b> ${fmt(sub.TongDiem, 1)} / 100 điểm · Xếp loại: <b>${esc(sub.XepLoai || 'Chưa xếp loại')}</b></p>
+    <p><b>IV. Giải trình &amp; kiến nghị:</b><br>1. ${esc(sub.PhanIV_GiaiTrinh || 'Không có')}<br>2. ${esc(sub.PhanIV_KienNghi || 'Không có')}</p>
+    <table style="width:100%;border:0;margin-top:20px;text-align:center"><tr><td style="border:0"><b>NGƯỜI TỰ ĐÁNH GIÁ</b><br><br><br><b>${esc(u.HoTen)}</b></td><td style="border:0"><b>${esc(roleTitle)}</b><br><br><br><b>${esc(sub.NguoiXacNhan || '')}</b></td><td style="border:0"><b>HIỆU TRƯỞNG</b><br><br><br><b>${esc(sub.NguoiPheDuyet || '')}</b></td></tr></table>
+  </div>`;
+}
+function renderPL3Preview() { if (currentPL3Data) document.getElementById('pl3Preview').innerHTML = buildPL3Html(); }
+function printA4() { if (currentPL3Data) window.print(); }
+function exportWord() {
+  if (!currentPL3Data) return;
+  const html = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm 1.5cm 1.5cm 2cm}</style></head><body>${buildPL3Html()}</body></html>`;
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `PLIII_${currentPL3Data.period.MaKy}_${String(currentPL3Data.user.HoTen || 'Phieu').replace(/\s+/g, '_')}.doc`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+window.addEventListener('DOMContentLoaded', () => init(''));
+</script>
+</body>
+</html>
