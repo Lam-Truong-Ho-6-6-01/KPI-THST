@@ -33,6 +33,8 @@ interface AdminAndAppsScriptViewProps {
   onResetPassword?: (email: string, plainPassword: string) => void;
   onDeleteUser: (email: string) => void;
   onToggleUserStatus: (email: string) => void;
+  onRefreshUsers?: () => void;
+  isSyncing?: boolean;
   onResetDemoData: () => void;
 }
 
@@ -86,6 +88,8 @@ export function AdminAndAppsScriptView({
   onResetPassword,
   onDeleteUser,
   onToggleUserStatus,
+  onRefreshUsers,
+  isSyncing,
   onResetDemoData,
 }: AdminAndAppsScriptViewProps) {
   const connected = isGasConnected();
@@ -103,7 +107,7 @@ export function AdminAndAppsScriptView({
   const [newRole, setNewRole] = useState('GIÁO VIÊN CHỦ NHIỆM');
   const [newTeam, setNewTeam] = useState('Tổ chuyên môn khối 4');
   const [newKhung, setNewKhung] = useState<KhungCode>('C');
-  const [newPassword, setNewPassword] = useState(() => generateTempPassword());
+  const [newPassword, setNewPassword] = useState('');
   const [newPerms, setNewPerms] = useState<UserPermissions>(() => {
     const d = getDefaultPermissionsForRole('GIÁO VIÊN CHỦ NHIỆM');
     return {
@@ -116,10 +120,13 @@ export function AdminAndAppsScriptView({
   const [issuedInfo, setIssuedInfo] = useState<{ email: string; name: string; pass: string } | null>(null);
   const [copiedCred, setCopiedCred] = useState(false);
 
-  // Batch import & CSV upload
-  const [showBatch, setShowBatch] = useState(false);
+  // Batch import & CSV/email upload (always visible)
   const [batchText, setBatchText] = useState('');
+  const [batchDefaultRole, setBatchDefaultRole] = useState('GIÁO VIÊN CHỦ NHIỆM');
+  const [batchDefaultTeam, setBatchDefaultTeam] = useState('Tổ chuyên môn khối 1');
+  const [batchDefaultKhung, setBatchDefaultKhung] = useState<KhungCode>('C');
   const [batchMsg, setBatchMsg] = useState('');
+  const [batchFileName, setBatchFileName] = useState('');
   const [batchIssuedCsv, setBatchIssuedCsv] = useState<
     { Email: string; HoTen: string; VaiTro: string; ToNhom: string; Khung: string; MatKhauTam: string }[]
   >([]);
@@ -217,18 +224,27 @@ export function AdminAndAppsScriptView({
     });
   };
 
+  const deriveNameFromEmail = (email: string) => {
+    const local = email
+      .split('@')[0]
+      .replace(/\.thsoctrang$/i, '')
+      .replace(/[._-]+/g, ' ')
+      .trim();
+    if (!local) return 'Giáo viên';
+    return local
+      .split(/\s+/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  };
+
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setUserError('');
     setIssuedInfo(null);
 
     const em = newEmail.trim().toLowerCase();
-    if (!em || !newName.trim() || !newPassword.trim()) {
-      setUserError('Vui lòng nhập đầy đủ Email, Họ tên và Mật khẩu khởi tạo.');
-      return;
-    }
-    if (newPassword.trim().length < 6) {
-      setUserError('Mật khẩu khởi tạo cần ít nhất 6 ký tự.');
+    if (!em) {
+      setUserError('Vui lòng nhập Email tài khoản.');
       return;
     }
     if (!isValidSchoolEmail(em)) {
@@ -240,16 +256,23 @@ export function AdminAndAppsScriptView({
       return;
     }
 
-    const plainPass = newPassword.trim();
+    const rawPw = newPassword.trim();
+    if (rawPw && rawPw.length < 6) {
+      setUserError('Mật khẩu tạm phải có ít nhất 6 ký tự (hoặc để trống để tự tạo).');
+      return;
+    }
+
+    const displayName = newName.trim() || deriveNameFromEmail(em);
+    const plainPass = rawPw || generateTempPassword();
     const { Salt, MatKhauHash } = connected
       ? { Salt: '', MatKhauHash: '' }
       : await createCredentialPair(plainPass);
     onAddUser(
       {
         Email: em,
-        HoTen: newName.trim(),
+        HoTen: displayName,
         VaiTro: newRole,
-        ToNhom: newTeam.trim() || 'Tổ chuyên môn',
+        ToNhom: newTeam.trim() || 'Tổ chuyên môn khối 4',
         Khung: newKhung,
         TrangThai: 'ACTIVE',
         Salt,
@@ -260,10 +283,10 @@ export function AdminAndAppsScriptView({
       plainPass
     );
 
-    setIssuedInfo({ email: em, name: newName.trim(), pass: plainPass });
+    setIssuedInfo({ email: em, name: displayName, pass: plainPass });
     setNewEmail('');
     setNewName('');
-    setNewPassword(generateTempPassword());
+    setNewPassword('');
   };
 
   const isPrimaryAdminEmail = (email: string) =>
@@ -273,36 +296,61 @@ export function AdminAndAppsScriptView({
   const parseBatchLines = (raw: string) => {
     const existingSet = new Set(users.map((u) => u.Email.toLowerCase()));
     const seen = new Set<string>();
-    const rows = raw
+    const rawLines = raw
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
       .filter((l, i) => !(i === 0 && /^email\s*[,;\t]/i.test(l)));
 
+    // Expand lines that contain multiple emails separated by commas, semicolons, or whitespace
+    // (while keeping CSV rows like "email, Họ tên, Vai trò, ..." intact).
+    const rows: string[] = [];
+    for (const line of rawLines) {
+      const emailMatches = line.match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [];
+      if (emailMatches.length > 1) {
+        for (const em of emailMatches) rows.push(em);
+      } else {
+        rows.push(line);
+      }
+    }
+
     return rows.map((line, idx) => {
       const parts = line.split(/[,\t;]/).map((s) => s.replace(/^"|"$/g, '').trim());
-      const [emRaw, name, role, team, khungRaw, passRaw] = parts;
+      const [emRaw, nameRaw, roleRaw, teamRaw, khungRaw, passRaw] = parts;
       const email = (emRaw || '').toLowerCase();
-      const khung = (validKhung.includes(khungRaw as KhungCode) ? khungRaw : 'C') as KhungCode;
+      const autoName = !nameRaw && email.includes('@') ? deriveNameFromEmail(email) : '';
+      const name = nameRaw || autoName;
+      const role = roleRaw || batchDefaultRole;
+      const team = teamRaw || batchDefaultTeam;
+      const khung = (
+        validKhung.includes(khungRaw as KhungCode)
+          ? khungRaw
+          : roleRaw
+            ? getDefaultKhungForRole(role)
+            : batchDefaultKhung
+      ) as KhungCode;
+
       let status: 'valid' | 'invalid' | 'duplicate' = 'valid';
       let reason = 'Hợp lệ';
-      if (!email || !name) {
+      if (!email) {
         status = 'invalid';
-        reason = 'Thiếu email hoặc họ tên';
+        reason = 'Thiếu email';
       } else if (!isValidSchoolEmail(email)) {
         status = 'invalid';
         reason = 'Phải dùng .thsoctrang@cantho.edu.vn';
       } else if (existingSet.has(email) || seen.has(email)) {
         status = 'duplicate';
         reason = 'Trùng email đã có';
+      } else if (!nameRaw) {
+        reason = 'Hợp lệ (tự lấy tên từ email)';
       }
       if (status === 'valid') seen.add(email);
       return {
         index: idx + 1,
         email,
-        name: name || '',
-        role: role || 'GIÁO VIÊN CHỦ NHIỆM',
-        team: team || 'Tổ chuyên môn',
+        name,
+        role,
+        team,
         khung,
         pass: passRaw && passRaw.length >= 6 ? passRaw : '',
         status,
@@ -317,6 +365,7 @@ export function AdminAndAppsScriptView({
   const handleBatchFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setBatchFileName(file.name);
     const reader = new FileReader();
     reader.onload = () => {
       setBatchText(String(reader.result || '').replace(/^\ufeff/, ''));
@@ -571,279 +620,317 @@ export function AdminAndAppsScriptView({
             </div>
           )}
 
+          {/* CARD 1: Cấp tài khoản & phân quyền giáo viên */}
           <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">
-                  Cấp tài khoản đăng nhập cho giáo viên / nhân viên
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Mỗi giáo viên dùng 1 tài khoản riêng. Mật khẩu được băm SHA-256 kèm salt và yêu cầu đổi khi đăng nhập lần đầu.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBatch((v) => !v)}
-                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {showBatch ? 'Đóng nhập hàng loạt' : 'Nhập hàng loạt'}
-              </button>
-            </div>
+            <h3 className="text-base font-semibold text-slate-900">
+              Cấp tài khoản & phân quyền giáo viên
+            </h3>
 
-            {showBatch ? (
-              <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-slate-600">
-                    Tải file <code className="font-mono text-slate-900">.csv/.txt</code> từ Excel hoặc dán từng dòng:{' '}
-                    <code className="font-mono text-slate-900">
-                      email, Họ tên, Vai trò, Tổ/Nhóm, Khung, Mật khẩu (bỏ trống sẽ tự tạo)
-                    </code>
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={downloadSampleCsv}
-                      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Tải file mẫu CSV
-                    </button>
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800">
-                      <Upload className="h-3.5 w-3.5" />
-                      Chọn file CSV / TXT
-                      <input
-                        type="file"
-                        accept=".csv,.txt,text/csv,text/plain"
-                        onChange={handleBatchFileUpload}
-                        className="sr-only"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <textarea
-                  rows={4}
-                  value={batchText}
-                  onChange={(e) => {
-                    setBatchText(e.target.value);
-                    setBatchIssuedCsv([]);
-                  }}
-                  placeholder={
-                    'nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, GIÁO VIÊN CHỦ NHIỆM, Tổ chuyên môn khối 1, C, Abc@123\ntranthib.thsoctrang@cantho.edu.vn, Trần Thị B, GIÁO VIÊN BỘ MÔN, Tổ chuyên môn khối 2, D'
-                  }
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-                />
-
-                {batchPreview.length > 0 && (
-                  <div className="max-h-52 overflow-auto rounded-lg border border-slate-200">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                          <th className="px-3 py-1.5 font-medium">Dòng</th>
-                          <th className="px-3 py-1.5 font-medium">Email</th>
-                          <th className="px-3 py-1.5 font-medium">Họ tên</th>
-                          <th className="px-3 py-1.5 font-medium">Vai trò / Khung</th>
-                          <th className="px-3 py-1.5 font-medium">Kiểm tra</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {batchPreview.map((r) => (
-                          <tr key={`${r.index}-${r.email}`}>
-                            <td className="px-3 py-1.5 tabular-nums text-slate-500">{r.index}</td>
-                            <td className="px-3 py-1.5 font-mono text-slate-800">{r.email || '—'}</td>
-                            <td className="px-3 py-1.5 text-slate-900">{r.name || '—'}</td>
-                            <td className="px-3 py-1.5 text-slate-600">
-                              {r.role} · {r.khung}
-                            </td>
-                            <td
-                              className={`px-3 py-1.5 font-medium ${
-                                r.status === 'valid'
-                                  ? 'text-emerald-700'
-                                  : r.status === 'duplicate'
-                                    ? 'text-amber-700'
-                                    : 'text-rose-700'
-                              }`}
-                            >
-                              {r.reason}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleBatchImport}
-                    disabled={validPreviewCount === 0}
-                    className="h-9 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+            <form onSubmit={handleAddUser} className="mt-4 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-3">
+                  Email
+                  <input
+                    type="email"
+                    value={newEmail}
+                    onChange={(e) => {
+                      setNewEmail(e.target.value);
+                      setUserError('');
+                    }}
+                    placeholder="ten.thsoctrang@cantho.edu.vn"
+                    className="h-9 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
+                  Họ tên
+                  <input
+                    type="text"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Nguyễn Thị A"
+                    className="h-9 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
+                  Vai trò
+                  <select
+                    value={newRole}
+                    onChange={(e) => handleRoleSelectChange(e.target.value)}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-slate-900"
                   >
-                    Khởi tạo {validPreviewCount > 0 ? `${validPreviewCount} ` : ''}tài khoản hợp lệ
-                  </button>
-                  {batchIssuedCsv.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={downloadIssuedCsv}
-                      className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Tải danh sách mật khẩu tạm (.csv)
-                    </button>
-                  )}
-                  {batchMsg && <span className="text-xs font-medium text-slate-700">{batchMsg}</span>}
-                </div>
+                    {ROLE_OPTIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-1">
+                  Khung
+                  <select
+                    value={newKhung}
+                    onChange={(e) => setNewKhung(e.target.value as KhungCode)}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-slate-900"
+                  >
+                    {Object.entries(KHUNG_LABELS).map(([code, label]) => (
+                      <option key={code} value={code} title={label}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
+                  Tổ / Nhóm
+                  <select
+                    value={newTeam}
+                    onChange={(e) => setNewTeam(e.target.value)}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-slate-900"
+                  >
+                    {TEAM_OPTIONS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
+                  Mật khẩu tạm
+                  <input
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Tối thiểu 6 ký tự"
+                    className="h-9 rounded-lg border border-slate-300 px-3 text-sm font-normal text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                </label>
               </div>
-            ) : (
-              <form onSubmit={handleAddUser} className="mt-4 space-y-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                  <label className="flex flex-col gap-1 text-xs text-slate-600 lg:col-span-2">
-                    Email đăng nhập
-                    <input
-                      type="email"
-                      value={newEmail}
-                      onChange={(e) => {
-                        setNewEmail(e.target.value);
-                        setUserError('');
-                      }}
-                      placeholder="ten.thsoctrang@cantho.edu.vn"
-                      className="h-9 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-slate-600 lg:col-span-2">
-                    Họ và tên
-                    <input
-                      type="text"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      placeholder="Nguyễn Thị A"
-                      className="h-9 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-slate-600">
-                    Vai trò
-                    <select
-                      value={newRole}
-                      onChange={(e) => handleRoleSelectChange(e.target.value)}
-                      className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-slate-600">
-                    Khung
-                    <select
-                      value={newKhung}
-                      onChange={(e) => setNewKhung(e.target.value as KhungCode)}
-                      className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
-                    >
-                      {Object.entries(KHUNG_LABELS).map(([code, label]) => (
-                        <option key={code} value={code}>
-                          {code} – {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
 
-                  <label className="flex flex-col gap-1 text-xs text-slate-600 lg:col-span-2">
-                    Tổ / Nhóm
-                    <select
-                      value={newTeam}
-                      onChange={(e) => setNewTeam(e.target.value)}
-                      className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
-                    >
-                      {TEAM_OPTIONS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-slate-800">
+                <label className="inline-flex items-center gap-1.5 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={newPerms.canReview}
+                    onChange={(e) =>
+                      setNewPerms((p) => ({ ...p, canReview: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Quyền Xác nhận
+                </label>
+                <label className="inline-flex items-center gap-1.5 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={newPerms.canApprove}
+                    onChange={(e) =>
+                      setNewPerms((p) => ({ ...p, canApprove: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Quyền Phê duyệt
+                </label>
+                <label className="inline-flex items-center gap-1.5 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={newPerms.canManageUsers}
+                    onChange={(e) =>
+                      setNewPerms((p) => ({ ...p, canManageUsers: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Quyền Admin
+                </label>
 
-                  <label className="flex flex-col gap-1 text-xs text-slate-600 lg:col-span-2">
-                    Mật khẩu khởi tạo (tối thiểu 6 ký tự)
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs text-slate-900"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setNewPassword(generateTempPassword())}
-                        className="h-9 shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Tạo ngẫu nhiên
-                      </button>
-                    </div>
-                  </label>
+                <button
+                  type="submit"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Lưu tài khoản
+                </button>
+                <span className="text-slate-500">
+                  (Bỏ trống mật khẩu tạm hệ thống sẽ tự sinh ngẫu nhiên.)
+                </span>
+              </div>
 
-                  <div className="flex items-end lg:col-span-2">
-                    <button
-                      type="submit"
-                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800"
-                    >
-                      <UserPlus className="h-4 w-4" />
-                      Cấp tài khoản
-                    </button>
-                  </div>
-                </div>
-
-                {/* Granular permissions */}
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-700">
-                  <span className="font-medium text-slate-500">Quyền chi tiết:</span>
-                  <label className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked disabled className="h-4 w-4 rounded border-slate-300" />
-                    Tự đánh giá & xuất PL III
-                  </label>
-                  <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={newPerms.canReview}
-                      onChange={(e) =>
-                        setNewPerms((p) => ({ ...p, canReview: e.target.checked }))
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    Xác nhận phiếu (Tổ trưởng / PHT)
-                  </label>
-                  <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={newPerms.canApprove}
-                      onChange={(e) =>
-                        setNewPerms((p) => ({ ...p, canApprove: e.target.checked }))
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    Phê duyệt toàn trường (Hiệu trưởng)
-                  </label>
-                  <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={newPerms.canManageUsers}
-                      onChange={(e) =>
-                        setNewPerms((p) => ({ ...p, canManageUsers: e.target.checked }))
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    Quản trị tài khoản & phân quyền (Admin)
-                  </label>
-                </div>
-
-                {userError && <p className="text-xs font-medium text-rose-700">{userError}</p>}
-              </form>
-            )}
+              {userError && <p className="text-xs font-medium text-rose-700">{userError}</p>}
+            </form>
           </section>
 
+          {/* CARD 2: Tải lên / khởi tạo hàng loạt bằng email hoặc CSV / TXT */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-slate-900">
+                Tải lên / khởi tạo hàng loạt tài khoản giáo viên (Email / CSV / TXT)
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={downloadSampleCsv}
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Tải file mẫu CSV
+                </button>
+                <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{batchFileName ? batchFileName : 'Chọn tệp'}</span>
+                  <input
+                    type="file"
+                    accept=".csv,.txt,text/csv,text/plain"
+                    onChange={handleBatchFileUpload}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <p className="mt-1.5 text-xs text-slate-500">
+              Chỉ cần dán hoặc tải file danh sách <strong>email</strong> (mỗi dòng 1 email hoặc cách nhau bằng dấu phẩy), hệ thống tự lấy tên & sinh mật khẩu tạm; hoặc nhập đủ{' '}
+              <code className="font-mono text-slate-700">Email, HoTen, VaiTro, ToNhom, Khung, MatKhau</code>{' '}
+              (bắt buộc đuôi <code className="font-mono text-slate-700">.thsoctrang@cantho.edu.vn</code>).
+            </p>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
+                Vai trò mặc định (khi chỉ up email)
+                <select
+                  value={batchDefaultRole}
+                  onChange={(e) => {
+                    const r = e.target.value;
+                    setBatchDefaultRole(r);
+                    setBatchDefaultKhung(getDefaultKhungForRole(r));
+                  }}
+                  className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-normal text-slate-900"
+                >
+                  {ROLE_OPTIONS.filter((r) => r !== 'ADMIN').map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
+                Tổ / Nhóm mặc định
+                <select
+                  value={batchDefaultTeam}
+                  onChange={(e) => setBatchDefaultTeam(e.target.value)}
+                  className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-normal text-slate-900"
+                >
+                  {TEAM_OPTIONS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
+                Khung mặc định
+                <select
+                  value={batchDefaultKhung}
+                  onChange={(e) => setBatchDefaultKhung(e.target.value as KhungCode)}
+                  className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-normal text-slate-900"
+                >
+                  {Object.entries(KHUNG_LABELS).map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {code} – {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <textarea
+              rows={4}
+              value={batchText}
+              onChange={(e) => {
+                setBatchText(e.target.value);
+                setBatchIssuedCsv([]);
+                if (!e.target.value.trim()) setBatchFileName('');
+              }}
+              placeholder={
+                'nguyenvana.thsoctrang@cantho.edu.vn\ntranthib.thsoctrang@cantho.edu.vn\nhoặc: nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, GIÁO VIÊN CHỦ NHIỆM, Tổ chuyên môn khối 1, C, Kpi@2026'
+              }
+              className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            />
+
+            {batchPreview.length > 0 && (
+              <div className="mt-3 max-h-52 overflow-auto rounded-lg border border-slate-200">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                      <th className="px-3 py-1.5 font-medium">Dòng</th>
+                      <th className="px-3 py-1.5 font-medium">Email</th>
+                      <th className="px-3 py-1.5 font-medium">Họ tên</th>
+                      <th className="px-3 py-1.5 font-medium">Vai trò · Tổ · Khung</th>
+                      <th className="px-3 py-1.5 font-medium">Kiểm tra</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {batchPreview.map((r) => (
+                      <tr key={`${r.index}-${r.email}`}>
+                        <td className="px-3 py-1.5 tabular-nums text-slate-500">{r.index}</td>
+                        <td className="px-3 py-1.5 font-mono text-slate-800">{r.email || '—'}</td>
+                        <td className="px-3 py-1.5 text-slate-900">{r.name || '—'}</td>
+                        <td className="px-3 py-1.5 text-slate-600">
+                          {r.role} · {r.team} · {r.khung}
+                        </td>
+                        <td
+                          className={`px-3 py-1.5 font-medium ${
+                            r.status === 'valid'
+                              ? 'text-emerald-700'
+                              : r.status === 'duplicate'
+                                ? 'text-amber-700'
+                                : 'text-rose-700'
+                          }`}
+                        >
+                          {r.reason}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleBatchImport}
+                disabled={validPreviewCount === 0}
+                className="h-9 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              >
+                Khởi tạo {validPreviewCount > 0 ? `${validPreviewCount} ` : ''}tài khoản hợp lệ
+              </button>
+              {batchIssuedCsv.length > 0 && (
+                <button
+                  type="button"
+                  onClick={downloadIssuedCsv}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Tải danh sách mật khẩu tạm (.csv)
+                </button>
+              )}
+              {batchMsg && <span className="text-xs font-medium text-slate-700">{batchMsg}</span>}
+            </div>
+          </section>
+
+          {/* CARD 3: Danh sách tài khoản */}
           <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+              <h3 className="text-base font-semibold text-slate-900">
+                Danh sách tài khoản ({users.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => onRefreshUsers?.()}
+                disabled={Boolean(isSyncing)}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+              >
+                <RotateCcw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                {isSyncing ? 'Đang tải...' : 'Tải lại'}
+              </button>
+            </div>
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">

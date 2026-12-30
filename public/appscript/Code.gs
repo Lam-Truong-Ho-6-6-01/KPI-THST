@@ -517,6 +517,19 @@ function generateTempPassword_() {
   return out;
 }
 
+function deriveNameFromEmail_(email) {
+  const local = String(email || '')
+    .split('@')[0]
+    .replace(/\.thsoctrang$/i, '')
+    .replace(/[._-]+/g, ' ')
+    .trim();
+  if (!local) return 'Giáo viên';
+  return local
+    .split(/\s+/)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 function adminBatchCreateUsers(token, rows) {
   const email = resolveSessionEmail_(token);
   const me = findUserRaw_(email);
@@ -538,15 +551,16 @@ function adminBatchCreateUsers(token, rows) {
 
   rows.forEach(r => {
     const tEmail = String((r && r.Email) || '').trim().toLowerCase();
-    const hoTen = String((r && r.HoTen) || '').trim();
-    if (!tEmail || !hoTen) {
-      skipped.push({ email: tEmail, reason: 'Thiếu email hoặc họ tên' });
+    const rawName = String((r && r.HoTen) || '').trim();
+    if (!tEmail) {
+      skipped.push({ email: tEmail, reason: 'Thiếu email' });
       return;
     }
     if (!isValidSchoolEmail_(tEmail)) {
       skipped.push({ email: tEmail, reason: 'Phải dùng .thsoctrang@cantho.edu.vn' });
       return;
     }
+    const hoTen = rawName || deriveNameFromEmail_(tEmail);
     if (existing[tEmail]) {
       skipped.push({ email: tEmail, reason: 'Trùng email đã có' });
       return;

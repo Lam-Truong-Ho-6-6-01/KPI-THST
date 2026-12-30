@@ -698,11 +698,17 @@ async function adminBatchUpload() {
   const msg = document.getElementById('batchMsg');
   const btnDl = document.getElementById('btnDownloadIssued');
   btnDl.style.display = 'none';
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  const rawLines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
     .filter((l, i) => !(i === 0 && /^email\s*[,;\t]/i.test(l)));
-  const rows = lines.map(line => {
-    const p = line.split(/[,\t;]/).map(s => s.replace(/^"|"$/g, '').trim());
-    return { Email: p[0] || '', HoTen: p[1] || '', VaiTro: p[2] || '', ToNhom: p[3] || '', Khung: p[4] || 'C', Password: p[5] || '' };
+  const rows = [];
+  rawLines.forEach(line => {
+    const matches = line.match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [];
+    if (matches.length > 1) {
+      matches.forEach(em => rows.push({ Email: em, HoTen: '', VaiTro: '', ToNhom: '', Khung: 'C', Password: '' }));
+    } else {
+      const p = line.split(/[,\t;]/).map(s => s.replace(/^"|"$/g, '').trim());
+      rows.push({ Email: p[0] || '', HoTen: p[1] || '', VaiTro: p[2] || '', ToNhom: p[3] || '', Khung: p[4] || 'C', Password: p[5] || '' });
+    }
   });
   if (!rows.length) { msg.textContent = 'Chưa có dữ liệu để tải lên.'; return; }
   msg.textContent = 'Đang khởi tạo...';

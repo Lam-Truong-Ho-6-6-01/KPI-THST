@@ -1125,6 +1125,11 @@ export default function App() {
               onResetPassword={handleResetPassword}
               onDeleteUser={handleDeleteUser}
               onToggleUserStatus={handleToggleUserStatus}
+              onRefreshUsers={() => {
+                if (connected) void syncFromGas();
+                else setStore(loadStore());
+              }}
+              isSyncing={apiBusy}
               onResetDemoData={handleResetDemoData}
             />
           )}
