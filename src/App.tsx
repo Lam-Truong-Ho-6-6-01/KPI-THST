@@ -886,7 +886,12 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center border-b border-slate-200 px-5">
+        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-4">
+          <img
+            src={`${import.meta.env.BASE_URL}school-logo.png`}
+            alt="Logo TH Sóc Trăng"
+            className="h-9 w-9 shrink-0 object-contain"
+          />
           <span className="truncate text-base font-bold tracking-tight text-blue-700">
             {ORG_INFO.appName}
           </span>
@@ -951,7 +956,16 @@ export default function App() {
           />
           <aside className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white p-4 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span className="text-base font-bold text-blue-700">{ORG_INFO.appName}</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <img
+                  src={`${import.meta.env.BASE_URL}school-logo.png`}
+                  alt="Logo TH Sóc Trăng"
+                  className="h-8 w-8 shrink-0 object-contain"
+                />
+                <span className="truncate text-base font-bold text-blue-700">
+                  {ORG_INFO.appName}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}

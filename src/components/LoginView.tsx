@@ -73,7 +73,12 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7">
-        <div className="mb-6">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img
+            src={`${import.meta.env.BASE_URL}school-logo.png`}
+            alt="Logo Trường Tiểu học Sóc Trăng"
+            className="mb-3 h-20 w-20 object-contain"
+          />
           <div className="text-sm font-semibold text-blue-700">{ORG_INFO.appName}</div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Đăng nhập hệ thống

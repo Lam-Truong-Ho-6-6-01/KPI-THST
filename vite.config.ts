@@ -13,7 +13,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['school-logo.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: './',
           lang: 'vi',
@@ -21,7 +21,7 @@ export default defineConfig(() => {
           short_name: 'KPI TH ST',
           description: 'Hệ thống đánh giá, xếp loại viên chức và người lao động theo quý – Trường Tiểu học Sóc Trăng.',
           theme_color: '#1d4ed8',
-          background_color: '#f8fafc',
+          background_color: '#ffffff',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: './',
