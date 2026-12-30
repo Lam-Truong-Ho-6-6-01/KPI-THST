@@ -16,7 +16,7 @@ import type {
   SubmissionRecord,
   SubmissionStatus,
 } from '../types/kpi';
-import { FileText, RotateCcw, Save, Send } from 'lucide-react';
+import { FileText, Plus, RotateCcw, Save, Send } from 'lucide-react';
 
 interface SelfEvaluationViewProps {
   user: KpiUser;
@@ -41,6 +41,7 @@ interface SelfEvaluationViewProps {
   ) => void;
   onWithdraw: (period: string) => void;
   onOpenPL3: (email: string, periodCode: string) => void;
+  onManagePeriods?: () => void;
 }
 
 export function SelfEvaluationView({
@@ -53,6 +54,7 @@ export function SelfEvaluationView({
   onSaveEvaluation,
   onWithdraw,
   onOpenPL3,
+  onManagePeriods,
 }: SelfEvaluationViewProps) {
   const tasksForKhung = useMemo(
     () =>
@@ -224,20 +226,34 @@ export function SelfEvaluationView({
           </div>
 
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-              Kỳ đánh giá
-              <select
-                value={selectedPeriod}
-                onChange={(e) => onPeriodChange(e.target.value)}
-                className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-              >
-                {periods.map((p) => (
-                  <option key={p.MaKy} value={p.MaKy}>
-                    {formatPeriodLabel(p)} ({p.NamHoc})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+              <span>Kỳ đánh giá</span>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Kỳ đánh giá"
+                  value={selectedPeriod}
+                  onChange={(e) => onPeriodChange(e.target.value)}
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                >
+                  {periods.map((p) => (
+                    <option key={p.MaKy} value={p.MaKy}>
+                      {formatPeriodLabel(p)} ({p.NamHoc})
+                    </option>
+                  ))}
+                </select>
+                {onManagePeriods && (
+                  <button
+                    type="button"
+                    onClick={onManagePeriods}
+                    title="Thêm hoặc quản lý kỳ đánh giá"
+                    className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Thêm kỳ
+                  </button>
+                )}
+              </div>
+            </div>
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
               Ngày công thực tế
               <input

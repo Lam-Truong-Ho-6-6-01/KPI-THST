@@ -106,6 +106,12 @@ function doPost(e) {
         return jsonOut_(adminDeleteUser(token, body.targetEmail));
       case 'adminListLogs':
         return jsonOut_(adminListLogs(token));
+      case 'savePeriod':
+        return jsonOut_(savePeriod(token, body.periodData || {}));
+      case 'togglePeriodStatus':
+        return jsonOut_(togglePeriodStatus(token, body.maKy));
+      case 'deletePeriod':
+        return jsonOut_(deletePeriod(token, body.maKy));
       default:
         return jsonOut_({ ok: false, message: 'Thao tác API không hợp lệ: ' + action });
     }
@@ -658,6 +664,106 @@ function adminListLogs(token) {
   const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.LOGS);
   const logs = readObjects_(sh).slice(-300);
   return { ok: true, logs: logs };
+}
+
+function canManagePeriods_(meRaw) {
+  if (!meRaw) return false;
+  const flags = getRoleFlags_(meRaw);
+  if (flags.isAdmin || flags.canManageUsers || flags.canApprove) return true;
+  const role = String(meRaw.VaiTro || '').trim().toUpperCase();
+  return (
+    role.indexOf('HIỆU TRƯỞNG') !== -1 ||
+    role.indexOf('HIEU_TRUONG') !== -1 ||
+    role.indexOf('PHÓ HIỆU TRƯỞNG') !== -1 ||
+    role.indexOf('PHO_HIEU_TRUONG') !== -1 ||
+    role.indexOf('PHT') !== -1
+  );
+}
+
+function findPeriodRow_(sh, maKy) {
+  if (!sh || sh.getLastRow() < 2) return -1;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]).trim().toUpperCase() === String(maKy || '').trim().toUpperCase()) {
+      return i + 2;
+    }
+  }
+  return -1;
+}
+
+function savePeriod(token, periodData) {
+  const email = resolveSessionEmail_(token);
+  const me = findUserRaw_(email);
+  if (!me || !canManagePeriods_(me)) {
+    throw new Error('Chỉ Admin, Hiệu trưởng hoặc Phó hiệu trưởng mới có quyền thêm kỳ đánh giá.');
+  }
+  const maKy = String((periodData && periodData.MaKy) || '').trim();
+  const thang = String((periodData && periodData.Thang) || '').trim();
+  const namHoc = String((periodData && periodData.NamHoc) || '').trim();
+  const hanGui = String((periodData && periodData.HanGui) || '').trim();
+  const trangThai = String((periodData && periodData.TrangThai) || 'OPEN').trim().toUpperCase() === 'CLOSED'
+    ? 'CLOSED'
+    : 'OPEN';
+
+  if (!maKy) throw new Error('Thiếu mã kỳ đánh giá.');
+  if (!thang) throw new Error('Thiếu tên kỳ/quý đánh giá.');
+  if (!namHoc) throw new Error('Thiếu năm học.');
+
+  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.PERIODS);
+  if (!sh) throw new Error('Không tìm thấy sheet Periods.');
+  if (findPeriodRow_(sh, maKy) !== -1) {
+    throw new Error('Kỳ đánh giá ' + maKy + ' đã tồn tại.');
+  }
+
+  sh.appendRow([maKy, thang, namHoc, hanGui, trangThai]);
+  logAction_(email, 'ADD_PERIOD', maKy, 'Thêm kỳ đánh giá ' + thang + ' (' + namHoc + ')');
+  return { ok: true, period: { MaKy: maKy, Thang: thang, NamHoc: namHoc, HanGui: hanGui, TrangThai: trangThai } };
+}
+
+function togglePeriodStatus(token, maKy) {
+  const email = resolveSessionEmail_(token);
+  const me = findUserRaw_(email);
+  if (!me || !canManagePeriods_(me)) {
+    throw new Error('Chỉ Admin, Hiệu trưởng hoặc Phó hiệu trưởng mới có quyền mở/khóa kỳ đánh giá.');
+  }
+  const key = String(maKy || '').trim();
+  if (!key) throw new Error('Thiếu mã kỳ đánh giá.');
+  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.PERIODS);
+  if (!sh) throw new Error('Không tìm thấy sheet Periods.');
+  const rowIdx = findPeriodRow_(sh, key);
+  if (rowIdx === -1) throw new Error('Không tìm thấy kỳ đánh giá.');
+  const cur = String(sh.getRange(rowIdx, 5).getValue() || 'OPEN').trim().toUpperCase();
+  const next = cur === 'OPEN' ? 'CLOSED' : 'OPEN';
+  sh.getRange(rowIdx, 5).setValue(next);
+  logAction_(email, 'TOGGLE_PERIOD', key, 'Đổi trạng thái kỳ ' + key + ' -> ' + next);
+  return { ok: true, status: next };
+}
+
+function deletePeriod(token, maKy) {
+  const email = resolveSessionEmail_(token);
+  const me = findUserRaw_(email);
+  if (!me || !canManagePeriods_(me)) {
+    throw new Error('Chỉ Admin, Hiệu trưởng hoặc Phó hiệu trưởng mới có quyền xóa kỳ đánh giá.');
+  }
+  const key = String(maKy || '').trim();
+  if (!key) throw new Error('Thiếu mã kỳ đánh giá.');
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(CFG.SHEETS.PERIODS);
+  if (!sh) throw new Error('Không tìm thấy sheet Periods.');
+  const allPeriods = readObjects_(sh);
+  if (allPeriods.length <= 1) {
+    throw new Error('Không thể xóa kỳ đánh giá cuối cùng.');
+  }
+  const rowIdx = findPeriodRow_(sh, key);
+  if (rowIdx === -1) throw new Error('Không tìm thấy kỳ đánh giá.');
+  const subs = readObjects_(ss.getSheetByName(CFG.SHEETS.SUBMISSIONS));
+  const used = subs.some(s => String(s.MaKy || '').trim().toUpperCase() === key.toUpperCase());
+  if (used) {
+    throw new Error('Không thể xóa kỳ ' + key + ' vì đã có phiếu đánh giá.');
+  }
+  sh.deleteRow(rowIdx);
+  logAction_(email, 'DELETE_PERIOD', key, 'Xóa kỳ đánh giá ' + key);
+  return { ok: true };
 }
 
 /** Đồng bộ toàn bộ dữ liệu theo quyền tối thiểu của người dùng đang đăng nhập */

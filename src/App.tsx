@@ -13,6 +13,7 @@ import {
 import { COMMON_CRITERIA, ORG_INFO, TASK_DEFINITIONS } from './data/kpiData';
 import {
   DEMO_DEFAULT_PASSWORD,
+  canManagePeriods,
   createCredentialPair,
   getSessionEmail,
   resolvePermissions,
@@ -27,6 +28,7 @@ import {
 } from './lib/gasClient';
 import { formatNow, isValidSchoolEmail, loadStore, resetStore, saveStore } from './lib/kpiEngine';
 import type {
+  KpiPeriod,
   KpiStore,
   KpiUser,
   ScoreRecord,
@@ -41,6 +43,7 @@ import { PL3Modal } from './components/PL3Modal';
 import { AdminAndAppsScriptView } from './components/AdminAndAppsScriptView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ManagePeriodsModal } from './components/ManagePeriodsModal';
 
 type TabKey = 'self' | 'review' | 'approve' | 'admin';
 
@@ -66,6 +69,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pl3Target, setPl3Target] = useState<{ email: string; period: string } | null>(null);
   const [showChangePass, setShowChangePass] = useState(false);
+  const [showManagePeriods, setShowManagePeriods] = useState(false);
 
   const syncFromGas = async (periodCode?: string, tokenOverride?: string) => {
     const activeToken = tokenOverride !== undefined ? tokenOverride : gasToken || getGasToken();
@@ -230,6 +234,7 @@ export default function App() {
   }, [connected, gasUser, store.users, sessionEmail]);
 
   const roleFlags = useMemo(() => resolvePermissions(currentUser), [currentUser]);
+  const canManagePeriodsFlag = useMemo(() => canManagePeriods(currentUser), [currentUser]);
 
   useEffect(() => {
     if (tab === 'review' && !roleFlags.canReview) setTab('self');
@@ -790,6 +795,96 @@ export default function App() {
     }));
   };
 
+  const handleAddPeriod = (period: KpiPeriod) => {
+    if (!canManagePeriodsFlag) return;
+    if (connected) {
+      setApiBusy(true);
+      setApiError('');
+      void gasCall<{ ok: boolean; message?: string }>(
+        'savePeriod',
+        { periodData: period },
+        gasToken
+      )
+        .then(async (res) => {
+          if (!res || !res.ok) {
+            setApiError(res?.message || 'Không thể thêm kỳ đánh giá trên Google Sheets.');
+            return;
+          }
+          setSelectedPeriod(period.MaKy);
+          await syncFromGas(period.MaKy);
+        })
+        .catch((err) => {
+          setApiError(err instanceof Error ? err.message : 'Lỗi kết nối Google Sheets.');
+        })
+        .finally(() => setApiBusy(false));
+      return;
+    }
+    setStore((prev) => {
+      if (prev.periods.some((p) => String(p.MaKy) === String(period.MaKy))) return prev;
+      return {
+        ...prev,
+        periods: [period, ...prev.periods],
+        logs: appendLog(prev, 'ADD_PERIOD', period.MaKy, `Thêm kỳ đánh giá ${period.Thang} (${period.NamHoc})`),
+      };
+    });
+    setSelectedPeriod(period.MaKy);
+  };
+
+  const handleTogglePeriod = (maKy: string) => {
+    if (!canManagePeriodsFlag) return;
+    if (connected) {
+      void runGasMutation('togglePeriodStatus', { maKy });
+      return;
+    }
+    setStore((prev) => ({
+      ...prev,
+      periods: prev.periods.map((p) =>
+        String(p.MaKy) === String(maKy)
+          ? { ...p, TrangThai: p.TrangThai === 'OPEN' ? 'CLOSED' : 'OPEN' }
+          : p
+      ),
+      logs: appendLog(prev, 'TOGGLE_PERIOD', maKy, `Đổi trạng thái mở/khóa kỳ ${maKy}`),
+    }));
+  };
+
+  const handleDeletePeriod = (maKy: string) => {
+    if (!canManagePeriodsFlag) return;
+    if (store.periods.length <= 1) return;
+    const hasSubmissions = store.submissions.some((s) => String(s.MaKy) === String(maKy));
+    if (hasSubmissions) return;
+
+    const fallback =
+      store.periods.find((p) => String(p.MaKy) !== String(maKy))?.MaKy || selectedPeriod;
+
+    if (connected) {
+      setApiBusy(true);
+      setApiError('');
+      void gasCall<{ ok: boolean; message?: string }>('deletePeriod', { maKy }, gasToken)
+        .then(async (res) => {
+          if (!res || !res.ok) {
+            setApiError(res?.message || 'Không thể xóa kỳ đánh giá trên Google Sheets.');
+            return;
+          }
+          const nextSelected = String(selectedPeriod) === String(maKy) ? fallback : selectedPeriod;
+          if (String(selectedPeriod) === String(maKy)) setSelectedPeriod(fallback);
+          await syncFromGas(nextSelected);
+        })
+        .catch((err) => {
+          setApiError(err instanceof Error ? err.message : 'Lỗi kết nối Google Sheets.');
+        })
+        .finally(() => setApiBusy(false));
+      return;
+    }
+    setStore((prev) => ({
+      ...prev,
+      periods: prev.periods.filter((p) => String(p.MaKy) !== String(maKy)),
+      logs: appendLog(prev, 'DELETE_PERIOD', maKy, `Xóa kỳ đánh giá ${maKy}`),
+    }));
+    if (String(selectedPeriod) === String(maKy)) {
+      setSelectedPeriod(fallback);
+    }
+  };
+
   const handleResetDemoData = async () => {
     const fresh = resetStore();
     const withCreds = await Promise.all(
@@ -1093,6 +1188,7 @@ export default function App() {
               onSaveEvaluation={handleSaveEvaluation}
               onWithdraw={handleWithdraw}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
+              onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
             />
           )}
 
@@ -1110,6 +1206,7 @@ export default function App() {
               onApproveAction={handleApproveAction}
               onApproveAll={handleApproveAll}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
+              onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
             />
           )}
 
@@ -1127,6 +1224,7 @@ export default function App() {
               onApproveAction={handleApproveAction}
               onApproveAll={handleApproveAll}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
+              onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
             />
           )}
 
@@ -1170,6 +1268,17 @@ export default function App() {
           forced={Boolean(currentUser.MustChangePassword)}
           onClose={() => setShowChangePass(false)}
           onPasswordChanged={handlePasswordChanged}
+        />
+      )}
+
+      {showManagePeriods && canManagePeriodsFlag && (
+        <ManagePeriodsModal
+          periods={store.periods}
+          submissions={store.submissions}
+          onClose={() => setShowManagePeriods(false)}
+          onAddPeriod={handleAddPeriod}
+          onTogglePeriod={handleTogglePeriod}
+          onDeletePeriod={handleDeletePeriod}
         />
       )}
 

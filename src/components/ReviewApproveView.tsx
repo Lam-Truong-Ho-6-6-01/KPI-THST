@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckCheck, Eye, FileText, Search } from 'lucide-react';
+import { CheckCheck, Eye, FileText, Plus, Search } from 'lucide-react';
 import { resolvePermissions } from '../lib/auth';
 import { fmtNum, formatPeriodLabel, statusTextColor } from '../lib/kpiEngine';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -28,6 +28,7 @@ interface ReviewApproveViewProps {
   ) => void;
   onApproveAll: (period: string) => number;
   onOpenPL3: (email: string, period: string) => void;
+  onManagePeriods?: () => void;
 }
 
 export function ReviewApproveView({
@@ -43,6 +44,7 @@ export function ReviewApproveView({
   onApproveAction,
   onApproveAll,
   onOpenPL3,
+  onManagePeriods,
 }: ReviewApproveViewProps) {
   const [statusFilter, setStatusFilter] = useState<string>(
     mode === 'review' ? 'Chờ xác nhận' : 'ALL'
@@ -150,17 +152,31 @@ export function ReviewApproveView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              value={selectedPeriod}
-              onChange={(e) => onPeriodChange(e.target.value)}
-              className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              {periods.map((p) => (
-                <option key={p.MaKy} value={p.MaKy}>
-                  {formatPeriodLabel(p)}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1.5">
+              <select
+                aria-label="Kỳ đánh giá"
+                value={selectedPeriod}
+                onChange={(e) => onPeriodChange(e.target.value)}
+                className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              >
+                {periods.map((p) => (
+                  <option key={p.MaKy} value={p.MaKy}>
+                    {formatPeriodLabel(p)}
+                  </option>
+                ))}
+              </select>
+              {onManagePeriods && (
+                <button
+                  type="button"
+                  onClick={onManagePeriods}
+                  title="Thêm hoặc quản lý kỳ đánh giá"
+                  className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Thêm kỳ
+                </button>
+              )}
+            </div>
 
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />

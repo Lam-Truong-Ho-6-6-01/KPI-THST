@@ -91,6 +91,21 @@ export function resolvePermissions(user?: KpiUser | null): RoleFlags {
   };
 }
 
+/** Admin, Hiệu trưởng và Phó hiệu trưởng được phép thêm/mở/khóa kỳ đánh giá. */
+export function canManagePeriods(user?: KpiUser | null): boolean {
+  if (!user) return false;
+  const flags = resolvePermissions(user);
+  if (flags.isAdmin || flags.canManageUsers || flags.canApprove) return true;
+  const r = String(user.VaiTro || '').toUpperCase();
+  return (
+    r.includes('HIEU_TRUONG') ||
+    r.includes('HIỆU TRƯỞNG') ||
+    r.includes('PHO_HIEU_TRUONG') ||
+    r.includes('PHÓ HIỆU TRƯỞNG') ||
+    r.includes('PHT')
+  );
+}
+
 export function getSessionEmail(): string | null {
   try {
     return localStorage.getItem(SESSION_KEY);
