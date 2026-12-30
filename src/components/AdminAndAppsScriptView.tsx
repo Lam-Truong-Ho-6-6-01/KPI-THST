@@ -161,6 +161,10 @@ export function AdminAndAppsScriptView({
   // Confirm delete
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
 
+  // Users list search & filter
+  const [userSearch, setUserSearch] = useState('');
+  const [userTeamFilter, setUserTeamFilter] = useState('ALL');
+
   // Team lead permissions state
   const [leadSearch, setLeadSearch] = useState('');
   const [selectedLeadByTeam, setSelectedLeadByTeam] = useState<Record<string, string>>({});
@@ -1042,20 +1046,97 @@ export function AdminAndAppsScriptView({
           )}
 
           {/* CARD 3: Danh sách tài khoản */}
+          {(() => {
+            const norm = (s: string) =>
+              String(s || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .toLowerCase();
+            const q = norm(userSearch.trim());
+            const teamFilterOptions = Array.from(
+              new Set([
+                ...TEAM_OPTIONS,
+                ...users.map((u) => String(u.ToNhom || '').trim()).filter(Boolean),
+              ])
+            );
+            const filteredUsers = users.filter((u) => {
+              if (
+                userTeamFilter !== 'ALL' &&
+                String(u.ToNhom || '').trim().toLowerCase() !== userTeamFilter.toLowerCase()
+              ) {
+                return false;
+              }
+              if (!q) return true;
+              const hay = norm(`${u.HoTen} ${u.Email} ${u.VaiTro} ${u.ToNhom} ${getPositionLabel(u.Khung, u.VaiTro)}`);
+              return hay.includes(q);
+            });
+            const isFiltered = Boolean(q || userTeamFilter !== 'ALL');
+            return (
           <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
-              <h3 className="text-base font-semibold text-slate-900">
-                Danh sách tài khoản ({users.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => onRefreshUsers?.()}
-                disabled={Boolean(isSyncing)}
-                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
-              >
-                <RotateCcw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                {isSyncing ? 'Đang tải...' : 'Tải lại'}
-              </button>
+            <div className="space-y-3 border-b border-slate-200 px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-semibold text-slate-900">
+                  Danh sách tài khoản (
+                  {isFiltered ? `${filteredUsers.length} / ${users.length}` : users.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onRefreshUsers?.()}
+                  disabled={Boolean(isSyncing)}
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Đang tải...' : 'Tải lại'}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[220px] flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Tìm giáo viên theo tên, email, vị trí hoặc tổ..."
+                    className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-8 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                  {userSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setUserSearch('')}
+                      aria-label="Xóa từ khóa tìm kiếm"
+                      className="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={userTeamFilter}
+                  onChange={(e) => setUserTeamFilter(e.target.value)}
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900"
+                >
+                  <option value="ALL">Tất cả tổ / nhóm</option>
+                  {teamFilterOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                {isFiltered && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserSearch('');
+                      setUserTeamFilter('ALL');
+                    }}
+                    className="h-9 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
             </div>
             <table className="w-full border-collapse text-left text-sm">
               <thead>
@@ -1070,7 +1151,16 @@ export function AdminAndAppsScriptView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((u) => {
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={canManageUsers ? 5 : 4}
+                      className="px-4 py-8 text-center text-xs text-slate-500"
+                    >
+                      Không tìm thấy tài khoản nào khớp với bộ lọc hiện tại.
+                    </td>
+                  </tr>
+                ) : filteredUsers.map((u) => {
                   const isSelf = u.Email.toLowerCase() === currentUser.Email.toLowerCase();
                   const isPrimaryAdmin = isPrimaryAdminEmail(u.Email);
                   const posLabel = getPositionLabel(u.Khung, u.VaiTro);
@@ -1179,6 +1269,8 @@ export function AdminAndAppsScriptView({
               </tbody>
             </table>
           </section>
+            );
+          })()}
         </div>
       )}
 
