@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
 import { fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
 import { downloadPL3Word, getCriterionMeta } from '../lib/pl3Export';
-import { ORG_INFO } from '../data/kpiData';
+import { ORG_INFO, getPositionLabel } from '../data/kpiData';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
 interface PL3ModalProps {
@@ -34,8 +34,13 @@ export function PL3Modal({
 
   const p1 = scores.filter((x) => x.Phan === 'I');
   const p2 = scores.filter((x) => x.Phan === 'II');
-  const roleTitle =
-    user.Khung === 'E' ? 'PHÓ HIỆU TRƯỞNG' : user.Khung === 'B' ? 'HIỆU TRƯỞNG' : 'TỔ TRƯỞNG';
+  const posLabel = getPositionLabel(user.Khung, user.VaiTro);
+  const roleUpper = String(user.VaiTro || '').toUpperCase();
+  const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
+    ? 'PHÓ HIỆU TRƯỞNG'
+    : roleUpper.includes('PHÓ HIỆU TRƯỞNG') || roleUpper.includes('PHT')
+      ? 'HIỆU TRƯỞNG'
+      : 'TỔ TRƯỞNG';
 
   const handleSavePartIV = () => {
     if (!submission) {
@@ -185,7 +190,7 @@ export function PL3Modal({
           <p className="my-1">
             Họ và tên: <strong>{user.HoTen}</strong> &nbsp;&nbsp;&nbsp; Chức danh/VTVL:{' '}
             <strong>
-              {user.VaiTro} (Khung {user.Khung})
+              {user.VaiTro} ({posLabel})
             </strong>
           </p>
           <p className="mb-3 mt-1">
@@ -217,7 +222,7 @@ export function PL3Modal({
                 </tr>
               ) : (
                 p1.map((r) => {
-                  const meta = getCriterionMeta('I', r.MaTieuChi);
+                  const meta = getCriterionMeta('I', r.MaTieuChi, user.Khung, user.VaiTro);
                   return (
                     <tr key={r.MaTieuChi}>
                       <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
@@ -247,14 +252,14 @@ export function PL3Modal({
           </table>
 
           <p className="mb-1 mt-3">
-            <strong>II. Kết quả thực hiện nhiệm vụ (tối đa 70 điểm)</strong>
+            <strong>II. Tiêu chí đặc thù – {posLabel} (tối đa 70 điểm)</strong>
           </p>
           <table className="w-full border-collapse border border-black text-[11pt]">
             <thead>
               <tr className="bg-slate-100">
                 <th className="border border-black px-2 py-1">Mã</th>
-                <th className="border border-black px-2 py-1 text-left">Nội dung công việc</th>
-                <th className="border border-black px-2 py-1">SL giao/HT</th>
+                <th className="border border-black px-2 py-1 text-left">Nội dung tiêu chí</th>
+                <th className="border border-black px-2 py-1">Tối đa</th>
                 <th className="border border-black px-2 py-1">Hệ số</th>
                 <th className="border border-black px-2 py-1 text-right">Điểm</th>
               </tr>
@@ -268,16 +273,13 @@ export function PL3Modal({
                 </tr>
               ) : (
                 p2.map((r) => {
-                  const meta = getCriterionMeta('II', r.MaTieuChi);
+                  const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
                   return (
                     <tr key={r.MaTieuChi}>
                       <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
-                      <td className="border border-black px-2 py-1">
-                        {meta.title}
-                        {r.LoaiVuot && <i className="ml-1">({r.LoaiVuot})</i>}
-                      </td>
+                      <td className="border border-black px-2 py-1">{meta.title}</td>
                       <td className="border border-black px-2 py-1 text-center">
-                        {r.CoPhatSinh ? `${r.SoDuocGiao}/${r.SoHoanThanh}` : 'KPS'}
+                        {r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}
                       </td>
                       <td className="border border-black px-2 py-1 text-center">
                         {fmtNum(r.HeSoChot, 2)}

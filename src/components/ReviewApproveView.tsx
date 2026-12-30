@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react';
 import { CheckCheck, Eye, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import { resolvePermissions } from '../lib/auth';
-import { fmtNum, formatPeriodLabel, statusTextColor } from '../lib/kpiEngine';
+import { getPositionLabel } from '../data/kpiData';
+import {
+  fmtNum,
+  formatPeriodLabel,
+  gradeTextColor,
+  shortGradeLabel,
+  statusTextColor,
+} from '../lib/kpiEngine';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 import { SubmissionDetailModal } from './SubmissionDetailModal';
 
@@ -96,15 +103,16 @@ export function ReviewApproveView({
   }, [submissions, selectedPeriod, userMap, mode, flags.isAdmin, currentUser]);
 
   const stats = useMemo(() => {
-    const cnt = { pending: 0, ok: 0, wait: 0, A: 0, B: 0, C: 0, D: 0 };
+    const cnt = { pending: 0, ok: 0, wait: 0, xs: 0, tot: 0, ht: 0, kht: 0 };
     scopedRows.forEach(({ sub }) => {
       if (sub.TrangThai === 'Chờ phê duyệt') cnt.pending++;
       if (sub.TrangThai === 'Đã phê duyệt') cnt.ok++;
       if (sub.TrangThai === 'Chờ xác nhận') cnt.wait++;
-      if (sub.XepLoai === 'A') cnt.A++;
-      if (sub.XepLoai === 'B') cnt.B++;
-      if (sub.XepLoai === 'C') cnt.C++;
-      if (sub.XepLoai === 'D') cnt.D++;
+      const short = shortGradeLabel(sub.XepLoai);
+      if (short === 'Xuất sắc') cnt.xs++;
+      else if (short === 'Tốt') cnt.tot++;
+      else if (short === 'Hoàn thành') cnt.ht++;
+      else if (short === 'Không HT') cnt.kht++;
     });
     return cnt;
   }, [scopedRows]);
@@ -150,7 +158,7 @@ export function ReviewApproveView({
             <p className="mt-0.5 text-xs text-slate-500">
               {mode === 'review'
                 ? `Phạm vi: ${flags.isAdmin ? 'Toàn trường (Admin)' : currentUser.ToNhom} · Tổng ${scopedRows.length} phiếu`
-                : 'Rà soát tỷ lệ xếp loại A/B/C/D trước khi phê duyệt chính thức.'}
+                : 'Rà soát 4 mức xếp loại (Xuất sắc ≥90 · Tốt 75–89,9 · Hoàn thành 60–74,9 · Không HT <60) trước khi phê duyệt.'}
             </p>
           </div>
 
@@ -211,10 +219,10 @@ export function ReviewApproveView({
             {[
               { label: 'Chờ duyệt', val: stats.pending },
               { label: 'Đã duyệt', val: stats.ok },
-              { label: 'Loại A', val: stats.A },
-              { label: 'Loại B', val: stats.B },
-              { label: 'Loại C', val: stats.C },
-              { label: 'Loại D', val: stats.D },
+              { label: 'Xuất sắc', val: stats.xs },
+              { label: 'Tốt', val: stats.tot },
+              { label: 'Hoàn thành', val: stats.ht },
+              { label: 'Không HT', val: stats.kht },
             ].map((s) => (
               <div key={s.label} className="px-3 text-center first:pl-0">
                 <div className="text-xs text-slate-500">{s.label}</div>
@@ -278,7 +286,9 @@ export function ReviewApproveView({
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-slate-800">{user.ToNhom}</div>
-                      <div className="text-xs text-slate-500">Khung {user.Khung}</div>
+                      <div className="text-xs text-slate-500">
+                        {getPositionLabel(user.Khung, user.VaiTro)}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-slate-600">
                       {fmtNum(sub.DiemPhanI, 1)} / {fmtNum(sub.DiemPhanII, 1)}
@@ -286,8 +296,11 @@ export function ReviewApproveView({
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                       {fmtNum(sub.TongDiem, 1)}
                     </td>
-                    <td className="px-4 py-3 text-center font-semibold text-slate-900">
-                      {sub.XepLoai}
+                    <td
+                      className={`px-4 py-3 text-center text-xs font-semibold ${gradeTextColor(sub.XepLoai)}`}
+                      title={sub.XepLoai}
+                    >
+                      {shortGradeLabel(sub.XepLoai)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs font-semibold">
                       <span className={statusTextColor(sub.TrangThai)}>{sub.TrangThai}</span>

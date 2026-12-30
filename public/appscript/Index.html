@@ -195,22 +195,33 @@
       <div class="fields">
         <label style="flex:1 1 220px">Email<input type="email" id="admEmail" placeholder="ten.thsoctrang@cantho.edu.vn"></label>
         <label style="flex:1 1 180px">Họ tên<input type="text" id="admName" placeholder="Nguyễn Thị A"></label>
-        <label>Vai trò
+        <label>Vai trò (theo vị trí việc làm)
           <select id="admRole" onchange="syncAdminRoleDefaults()">
-            <option>GIÁO VIÊN CHỦ NHIỆM</option>
-            <option>GIÁO VIÊN BỘ MÔN</option>
-            <option>TỔ TRƯỞNG</option>
-            <option>TỔNG PHỤ TRÁCH ĐỘI</option>
-            <option>NHÂN VIÊN</option>
-            <option>PHÓ HIỆU TRƯỞNG</option>
-            <option>HIỆU TRƯỞNG</option>
+            <option>Hiệu trưởng (Nhóm A)</option>
+            <option>Phó Hiệu trưởng (Nhóm B)</option>
+            <option selected>Giáo viên Tiểu học</option>
+            <option>Kế toán – Tài vụ</option>
+            <option>Văn thư – Hành chính</option>
+            <option>Y tế học đường</option>
+            <option>Thư viện – Thiết bị</option>
+            <option>Nhân viên Công nghệ thông tin (IT)</option>
+            <option>Nhân viên Bảo vệ</option>
+            <option>Nhân viên Phục vụ / Bán trú</option>
             <option>ADMIN</option>
           </select>
         </label>
-        <label>Khung
+        <label>Vị trí việc làm
           <select id="admKhung">
-            <option>A</option><option>B</option><option selected>C</option>
-            <option>D</option><option>Đ</option><option>E</option><option>G</option>
+            <option value="hieu_truong">Hiệu trưởng (Nhóm A)</option>
+            <option value="pho_hieu_truong">Phó Hiệu trưởng (Nhóm B)</option>
+            <option value="giao_vien_tieu_hoc" selected>Giáo viên Tiểu học</option>
+            <option value="ke_toan_tai_vu">Kế toán – Tài vụ</option>
+            <option value="van_thu_hanh_chinh">Văn thư – Hành chính</option>
+            <option value="y_te_hoc_duong">Y tế học đường</option>
+            <option value="thu_vien_thiet_bi">Thư viện – Thiết bị</option>
+            <option value="cong_nghe_thong_tin">Nhân viên Công nghệ thông tin (IT)</option>
+            <option value="bao_ve">Nhân viên Bảo vệ</option>
+            <option value="phuc_vu_ban_tru">Nhân viên Phục vụ / Bán trú</option>
           </select>
         </label>
         <label style="flex:1 1 180px">Tổ / Nhóm
@@ -249,7 +260,7 @@
         </div>
       </div>
       <div class="muted" style="margin-bottom:6px">Mỗi dòng: <code>Email, HoTen, VaiTro, ToNhom, Khung, MatKhau</code> (bỏ trống mật khẩu sẽ tự tạo; bắt buộc đuôi <b>.thsoctrang@cantho.edu.vn</b>).</div>
-      <textarea id="batchText" rows="4" placeholder="nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, GIÁO VIÊN CHỦ NHIỆM, Tổ chuyên môn khối 1, C, Kpi@2026"></textarea>
+      <textarea id="batchText" rows="4" placeholder="nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, Giáo viên Tiểu học, Tổ chuyên môn khối 1, giao_vien_tieu_hoc, Kpi@2026"></textarea>
       <div class="row" style="margin-top:8px">
         <button onclick="adminBatchUpload()">Khởi tạo tài khoản hợp lệ</button>
         <button class="success" id="btnDownloadIssued" style="display:none" onclick="downloadIssuedCsv()">Tải danh sách mật khẩu tạm (.csv)</button>
@@ -613,7 +624,16 @@ function syncAdminRoleDefaults() {
   document.getElementById('admQXN').checked = isAdmin || isHT || isPHT || isTT;
   document.getElementById('admQPD').checked = isAdmin || isHT;
   document.getElementById('admQAD').checked = isAdmin;
-  const k = isPHT ? 'B' : (r.includes('HIỆU TRƯỞNG') ? 'A' : isTT ? 'E' : r.includes('TỔNG PHỤ TRÁCH') ? 'Đ' : r.includes('BỘ MÔN') ? 'D' : (r.includes('NHÂN VIÊN') || r.includes('VĂN THƯ')) ? 'G' : 'C');
+  let k = 'giao_vien_tieu_hoc';
+  if (isPHT) k = 'pho_hieu_truong';
+  else if (r.includes('HIỆU TRƯỞNG')) k = 'hieu_truong';
+  else if (r.includes('KẾ TOÁN') || r.includes('TÀI VỤ')) k = 'ke_toan_tai_vu';
+  else if (r.includes('Y TẾ')) k = 'y_te_hoc_duong';
+  else if (r.includes('THƯ VIỆN') || r.includes('THIẾT BỊ')) k = 'thu_vien_thiet_bi';
+  else if (r.includes('CÔNG NGHỆ') || r.includes('IT')) k = 'cong_nghe_thong_tin';
+  else if (r.includes('BẢO VỆ')) k = 'bao_ve';
+  else if (r.includes('PHỤC VỤ') || r.includes('BÁN TRÚ')) k = 'phuc_vu_ban_tru';
+  else if (r.includes('VĂN THƯ') || r.includes('NHÂN VIÊN')) k = 'van_thu_hanh_chinh';
   document.getElementById('admKhung').value = k;
 }
 
@@ -622,8 +642,18 @@ function editUserAdmin(idx) {
   if (!u) return;
   document.getElementById('admEmail').value = u.Email || '';
   document.getElementById('admName').value = u.HoTen || '';
-  document.getElementById('admRole').value = u.VaiTro || 'GIÁO VIÊN CHỦ NHIỆM';
-  document.getElementById('admKhung').value = u.Khung || 'C';
+  const roleSel = document.getElementById('admRole');
+  const roleVal = String(u.VaiTro || 'Giáo viên Tiểu học').trim();
+  if (roleVal && !Array.from(roleSel.options).some(o => o.value === roleVal)) {
+    roleSel.add(new Option(roleVal, roleVal));
+  }
+  roleSel.value = roleVal || 'Giáo viên Tiểu học';
+  const khungSel = document.getElementById('admKhung');
+  const kVal = String(u.Khung || 'giao_vien_tieu_hoc').trim();
+  if (kVal && !Array.from(khungSel.options).some(o => o.value === kVal)) {
+    khungSel.add(new Option(kVal, kVal));
+  }
+  khungSel.value = kVal || 'giao_vien_tieu_hoc';
   const teamSel = document.getElementById('admTeam');
   const teamVal = String(u.ToNhom || '').trim();
   if (teamVal && !Array.from(teamSel.options).some(o => o.value === teamVal)) {
@@ -687,8 +717,9 @@ function handleBatchFile(input) {
 function downloadSampleCsv() {
   const sample = [
     'Email,HoTen,VaiTro,ToNhom,Khung,MatKhau',
-    'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,GIÁO VIÊN CHỦ NHIỆM,Tổ chuyên môn khối 1,C,Kpi@2026',
-    'tranthib.thsoctrang@cantho.edu.vn,Trần Thị B,GIÁO VIÊN BỘ MÔN,Tổ chuyên môn khối 2,D,'
+    'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng (Nhóm A),Ban giám hiệu,hieu_truong,Kpi@2026',
+    'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng (Nhóm B),Ban giám hiệu,pho_hieu_truong,',
+    'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,'
   ].join('\n');
   const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -1019,7 +1050,7 @@ function buildPL3Html() {
   const org = d.orgInfo || { parentOrg: 'UBND PHƯỜNG SÓC TRĂNG', schoolName: 'TRƯỜNG TIỂU HỌC SÓC TRĂNG', location: 'Sóc Trăng' };
   const p1 = (d.scores || []).filter(x => x.Phan === 'I');
   const p2 = (d.scores || []).filter(x => x.Phan === 'II');
-  const roleTitle = String(u.Khung) === 'E' ? 'PHÓ HIỆU TRƯỞNG' : String(u.Khung) === 'B' ? 'HIỆU TRƯỞNG' : 'TỔ TRƯỞNG';
+  const roleTitle = (String(u.Khung) === 'pho_hieu_truong' || String(u.Khung) === 'B') ? 'HIỆU TRƯỞNG' : (String(u.Khung) === 'hieu_truong' || String(u.Khung) === 'A') ? 'CẤP TRÊN' : 'TỔ TRƯỞNG';
   const rowsI = p1.map(r => `<tr><td style="text-align:center">${esc(r.MaTieuChi)}</td><td>${esc(r.TenTieuChi)}</td><td style="text-align:center">${fmt(r.DiemToiDaGoc, 0)}</td><td style="text-align:center">${fmt(r.HeSoChot, 2)}</td><td style="text-align:right">${fmt(r.Diem, 1)}</td></tr>`).join('');
   const rowsII = p2.map(r => `<tr><td style="text-align:center">${esc(r.MaTieuChi)}</td><td>${esc(r.TenTieuChi)}</td><td style="text-align:center">${r.CoPhatSinh ? (r.SoDuocGiao + '/' + r.SoHoanThanh) : 'KPS'}</td><td style="text-align:center">${fmt(r.HeSoChot, 2)}</td><td style="text-align:right">${fmt(r.Diem, 1)}</td></tr>`).join('');
   return `<div style="font-family:'Times New Roman',serif;font-size:13pt;line-height:1.35;color:#000">

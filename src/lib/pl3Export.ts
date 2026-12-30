@@ -1,5 +1,5 @@
-import { COMMON_CRITERIA, ORG_INFO, TASK_DEFINITIONS } from '../data/kpiData';
-import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
+import { COMMON_CRITERIA, ORG_INFO, getPositionGroup, getPositionLabel } from '../data/kpiData';
+import type { KhungCode, KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 import { fmtNum, formatPeriodLabel } from './kpiEngine';
 
 function escHtml(s: unknown): string {
@@ -19,7 +19,12 @@ function escHtml(s: unknown): string {
   });
 }
 
-export function getCriterionMeta(section: 'I' | 'II', code: string) {
+export function getCriterionMeta(
+  section: 'I' | 'II',
+  code: string,
+  positionOrKhung?: KhungCode | string | null,
+  vaiTro?: string | null
+) {
   if (section === 'I') {
     const found = COMMON_CRITERIA.find((c) => c.MaTieuChi === code);
     return {
@@ -27,10 +32,11 @@ export function getCriterionMeta(section: 'I' | 'II', code: string) {
       maxPoints: found ? found.DiemToiDa : 0,
     };
   }
-  const found = TASK_DEFINITIONS.find((t) => t.MaTieuChi === code);
+  const posGroup = getPositionGroup(positionOrKhung, vaiTro);
+  const found = posGroup.items.find((t) => t.code === code);
   return {
-    title: found ? found.TenCongViec : code,
-    maxPoints: found ? found.DiemToiDa : 0,
+    title: found ? found.title : code,
+    maxPoints: found ? found.max_score : 0,
   };
 }
 
@@ -43,13 +49,18 @@ export function buildPL3DocumentHtml(
   const sub = submission;
   const p1 = scores.filter((x) => x.Phan === 'I');
   const p2 = scores.filter((x) => x.Phan === 'II');
-  const roleTitle =
-    user.Khung === 'E' ? 'PHÓ HIỆU TRƯỞNG' : user.Khung === 'B' ? 'HIỆU TRƯỞNG' : 'TỔ TRƯỞNG';
+  const posLabel = getPositionLabel(user.Khung, user.VaiTro);
+  const roleUpper = String(user.VaiTro || '').toUpperCase();
+  const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
+    ? 'PHÓ HIỆU TRƯỞNG'
+    : roleUpper.includes('PHÓ HIỆU TRƯỞNG') || roleUpper.includes('PHT')
+      ? 'HIỆU TRƯỞNG'
+      : 'TỔ TRƯỞNG';
 
   const rowsI = p1.length
     ? p1
         .map((r) => {
-          const meta = getCriterionMeta('I', r.MaTieuChi);
+          const meta = getCriterionMeta('I', r.MaTieuChi, user.Khung, user.VaiTro);
           return `<tr>
             <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
             <td>${escHtml(meta.title)}</td>
@@ -64,11 +75,11 @@ export function buildPL3DocumentHtml(
   const rowsII = p2.length
     ? p2
         .map((r) => {
-          const meta = getCriterionMeta('II', r.MaTieuChi);
+          const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
           return `<tr>
             <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
-            <td>${escHtml(meta.title)}${r.LoaiVuot ? ` <i>(${escHtml(r.LoaiVuot)})</i>` : ''}</td>
-            <td style="text-align:center">${r.CoPhatSinh ? `${r.SoDuocGiao}/${r.SoHoanThanh}` : 'KPS'}</td>
+            <td>${escHtml(meta.title)}</td>
+            <td style="text-align:center">${r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
             <td style="text-align:right">${fmtNum(r.Diem, 1)}</td>
           </tr>`;
@@ -85,7 +96,7 @@ export function buildPL3DocumentHtml(
     </table>
     <p style="text-align:right;font-style:italic;margin:8px 0">${escHtml(ORG_INFO.location)}, ngày ..... tháng ..... năm .....</p>
     <p style="text-align:center;margin:10px 0"><b>Phụ lục III</b><br><b>PHIẾU THEO DÕI, ĐÁNH GIÁ VIÊN CHỨC, NGƯỜI LAO ĐỘNG ${escHtml(formatPeriodLabel(period).toUpperCase())}</b></p>
-    <p style="margin:4px 0">Họ và tên: <b>${escHtml(user.HoTen)}</b> &nbsp;&nbsp;&nbsp; Chức danh/VTVL: <b>${escHtml(user.VaiTro)} (Khung ${escHtml(user.Khung)})</b></p>
+    <p style="margin:4px 0">Họ và tên: <b>${escHtml(user.HoTen)}</b> &nbsp;&nbsp;&nbsp; Chức danh/VTVL: <b>${escHtml(user.VaiTro)} (${escHtml(posLabel)})</b></p>
     <p style="margin:4px 0 8px">Đơn vị/Tổ: <b>${escHtml(user.ToNhom)}</b> &nbsp;&nbsp;&nbsp; Ngày công: <b>${sub?.NgayCong ?? 0}/${sub?.NgayLamViec ?? 0}</b></p>
 
     <p style="margin:8px 0 4px"><b>I. Tiêu chí chung (tối đa 30 điểm)</b></p>
@@ -95,9 +106,9 @@ export function buildPL3DocumentHtml(
       <tr><td colspan="4" style="text-align:right"><b>Cộng phần I</b></td><td style="text-align:right"><b>${fmtNum(sub?.DiemPhanI ?? 0, 1)}</b></td></tr>
     </table>
 
-    <p style="margin:10px 0 4px"><b>II. Kết quả thực hiện nhiệm vụ (tối đa 70 điểm)</b></p>
+    <p style="margin:10px 0 4px"><b>II. Tiêu chí đặc thù – ${escHtml(posLabel)} (tối đa 70 điểm)</b></p>
     <table style="width:100%;border-collapse:collapse;font-size:11.5pt" border="1" cellpadding="4">
-      <tr style="background:#f1f5f9"><th>Mã</th><th>Nội dung công việc</th><th>SL giao/HT</th><th>Hệ số</th><th>Điểm</th></tr>
+      <tr style="background:#f1f5f9"><th>Mã</th><th>Nội dung tiêu chí</th><th>Tối đa</th><th>Hệ số</th><th>Điểm</th></tr>
       ${rowsII}
       <tr><td colspan="4" style="text-align:right"><b>Cộng phần II</b></td><td style="text-align:right"><b>${fmtNum(sub?.DiemPhanII ?? 0, 1)}</b></td></tr>
     </table>

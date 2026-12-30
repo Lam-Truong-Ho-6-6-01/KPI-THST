@@ -51,7 +51,25 @@ function toBoolOrNull(v: unknown): boolean | null {
   return null;
 }
 
-const VALID_KHUNG: KhungCode[] = ['A', 'B', 'C', 'D', 'Đ', 'E', 'G'];
+const VALID_KHUNG: KhungCode[] = [
+  'hieu_truong',
+  'pho_hieu_truong',
+  'giao_vien_tieu_hoc',
+  'ke_toan_tai_vu',
+  'van_thu_hanh_chinh',
+  'y_te_hoc_duong',
+  'thu_vien_thiet_bi',
+  'cong_nghe_thong_tin',
+  'bao_ve',
+  'phuc_vu_ban_tru',
+  'A',
+  'B',
+  'C',
+  'D',
+  'Đ',
+  'E',
+  'G',
+];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapGasUser(raw: any): KpiUser {
@@ -60,14 +78,14 @@ export function mapGasUser(raw: any): KpiUser {
   const qXN = toBoolOrNull(raw?.QuyenXacNhan);
   const qPD = toBoolOrNull(raw?.QuyenPheDuyet);
   const qAD = toBoolOrNull(raw?.QuyenAdmin);
-  const khungRaw = String(raw?.Khung || 'C').trim() as KhungCode;
+  const khungRaw = String(raw?.Khung || 'giao_vien_tieu_hoc').trim() as KhungCode;
 
   return {
     Email: String(raw?.Email || '').trim().toLowerCase(),
     HoTen: String(raw?.HoTen || '').trim(),
-    VaiTro: vaiTro || 'GIÁO VIÊN CHỦ NHIỆM',
+    VaiTro: vaiTro || 'Giáo viên Tiểu học',
     ToNhom: String(raw?.ToNhom || '').trim(),
-    Khung: VALID_KHUNG.includes(khungRaw) ? khungRaw : 'C',
+    Khung: VALID_KHUNG.includes(khungRaw) ? khungRaw : 'giao_vien_tieu_hoc',
     TrangThai: String(raw?.TrangThai || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE',
     MustChangePassword: Boolean(raw?.MustChangePassword) || toBoolOrNull(raw?.DoiMatKhau) === true,
     Permissions: {

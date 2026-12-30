@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { COMMON_CRITERIA, ORG_INFO, TASK_DEFINITIONS } from './data/kpiData';
+import { COMMON_CRITERIA, ORG_INFO, getPositionGroup } from './data/kpiData';
 import {
   DEMO_DEFAULT_PASSWORD,
   canAccessAccountPermissionsPage,
@@ -32,6 +32,7 @@ import type {
   KpiPeriod,
   KpiStore,
   KpiUser,
+  PositionId,
   ScoreRecord,
   SubmissionRecord,
   SubmissionStatus,
@@ -376,12 +377,14 @@ export default function App() {
       total: number;
       grade: string;
       scoreRecords: ScoreRecord[];
+      positionId: PositionId;
     }
   ) => {
     if (!currentUser) return;
     if (connected) {
       const commonMax = new Map(COMMON_CRITERIA.map((c) => [c.MaTieuChi, c.DiemToiDa]));
-      const taskMax = new Map(TASK_DEFINITIONS.map((t) => [t.MaTieuChi, t.DiemToiDa]));
+      const posGroup = getPositionGroup(payload.positionId, currentUser.VaiTro);
+      const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
       const items = payload.scoreRecords.map((r) => ({
         section: r.Phan,
         code: r.MaTieuChi,
@@ -390,14 +393,14 @@ export default function App() {
             ? commonMax.get(r.MaTieuChi) || 0
             : taskMax.get(r.MaTieuChi) || 0,
         active: r.Phan === 'I' ? true : r.CoPhatSinh,
-        assigned: r.SoDuocGiao,
-        completed: r.SoHoanThanh,
-        coefficient: r.HeSoCoBan,
+        assigned: 0,
+        completed: 0,
+        coefficient: r.HeSoChot || r.HeSoCoBan,
         evidence: r.MinhChung,
-        bonusType: r.LoaiVuot,
-        earlyDays: r.NgaySom,
-        bonusEvidence: r.MinhChungVuot,
-        bonusDesc: r.DienGiaiVuot,
+        bonusType: '',
+        earlyDays: 0,
+        bonusEvidence: '',
+        bonusDesc: '',
         note: r.GhiChu,
       }));
       const action = targetStatus === 'Chờ xác nhận' ? 'submitEvaluation' : 'saveDraft';
@@ -407,6 +410,7 @@ export default function App() {
           workDays: payload.workDays,
           totalWorkDays: payload.totalWorkDays,
           selfComment: payload.selfComment,
+          positionId: payload.positionId,
           items,
         },
       });
@@ -416,6 +420,9 @@ export default function App() {
     const em = currentUser.Email.toLowerCase();
     const now = formatNow();
     setStore((prev) => {
+      const nextUsers = prev.users.map((u) =>
+        u.Email.toLowerCase() === em ? { ...u, Khung: payload.positionId } : u
+      );
       const existing = prev.submissions.find(
         (s) => s.Email.toLowerCase() === em && String(s.MaKy) === String(payload.period)
       );
@@ -450,6 +457,7 @@ export default function App() {
 
       return {
         ...prev,
+        users: nextUsers,
         submissions: [...filteredSubs, nextSub],
         scores: [...filteredScores, ...payload.scoreRecords],
         logs: appendLog(

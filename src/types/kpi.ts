@@ -1,4 +1,18 @@
-export type KhungCode = 'A' | 'B' | 'C' | 'D' | 'Đ' | 'E' | 'G';
+export type PositionId =
+  | 'hieu_truong'
+  | 'pho_hieu_truong'
+  | 'giao_vien_tieu_hoc'
+  | 'ke_toan_tai_vu'
+  | 'van_thu_hanh_chinh'
+  | 'y_te_hoc_duong'
+  | 'thu_vien_thiet_bi'
+  | 'cong_nghe_thong_tin'
+  | 'bao_ve'
+  | 'phuc_vu_ban_tru';
+
+export type LegacyKhungCode = 'A' | 'B' | 'C' | 'D' | 'Đ' | 'E' | 'G';
+
+export type KhungCode = PositionId | LegacyKhungCode;
 
 export type BonusType = '' | 'V1' | 'V2' | 'V3' | 'V4' | 'V5';
 
@@ -48,6 +62,27 @@ export interface CommonCriterion {
   TenTieuChi: string;
   DiemToiDa: number;
   GhiChu: string;
+  HeSoMacDinh: number;
+}
+
+export interface SpecificCriterion {
+  code: string;
+  title: string;
+  description: string;
+  max_score: number;
+  default_coefficient: number;
+  default_score: number;
+  evidence: string;
+}
+
+export interface PositionGroup {
+  position_id: PositionId;
+  position_name: string;
+  max_score: number;
+  default_coefficient: number;
+  default_score: number;
+  require_evidence: boolean;
+  items: SpecificCriterion[];
 }
 
 export interface TaskDefinition {
@@ -55,10 +90,25 @@ export interface TaskDefinition {
   Khung: KhungCode;
   MaTieuChi: string;
   TenCongViec: string;
+  MoTa: string;
   SanPham: string;
   DiemToiDa: number;
+  HeSoMacDinh: number;
   NguonHeSo: 'KPI' | 'MC' | 'KH' | 'AUTO';
   TrangThai: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface CoefficientRule {
+  range: string;
+  label: string;
+}
+
+export interface RankingThreshold {
+  label: string;
+  shortLabel: string;
+  min_score: number;
+  max_score: number;
+  note: string;
 }
 
 export interface ScoreRecord {
@@ -141,6 +191,9 @@ export interface OrgInfo {
   appName: string;
   parentOrg: string;
   schoolName: string;
+  documentCode: string;
+  documentDate: string;
+  documentTitle: string;
   location: string;
   adminExceptions: string[];
 }

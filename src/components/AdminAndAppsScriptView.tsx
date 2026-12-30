@@ -11,7 +11,15 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { APPS_SCRIPT_BUGS, KHUNG_LABELS, ORG_INFO } from '../data/kpiData';
+import {
+  APPS_SCRIPT_BUGS,
+  KHUNG_LABELS,
+  ORG_INFO,
+  POSITION_IDS,
+  SPECIFIC_POSITIONS,
+  getPositionLabel,
+  resolvePositionId,
+} from '../data/kpiData';
 import {
   createCredentialPair,
   generateTempPassword,
@@ -47,13 +55,7 @@ const SCRIPT_FILES = [
 ] as const;
 
 const ROLE_OPTIONS = [
-  'GIÁO VIÊN CHỦ NHIỆM',
-  'GIÁO VIÊN BỘ MÔN',
-  'TỔ TRƯỞNG',
-  'TỔNG PHỤ TRÁCH ĐỘI',
-  'NHÂN VIÊN',
-  'PHÓ HIỆU TRƯỞNG',
-  'HIỆU TRƯỞNG',
+  ...SPECIFIC_POSITIONS.map((p) => p.position_name),
   'ADMIN',
 ];
 
@@ -111,12 +113,12 @@ export function AdminAndAppsScriptView({
   // Add user state
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
-  const [newRole, setNewRole] = useState('GIÁO VIÊN CHỦ NHIỆM');
+  const [newRole, setNewRole] = useState('Giáo viên Tiểu học');
   const [newTeam, setNewTeam] = useState('Tổ chuyên môn khối 4');
-  const [newKhung, setNewKhung] = useState<KhungCode>('C');
+  const [newKhung, setNewKhung] = useState<KhungCode>('giao_vien_tieu_hoc');
   const [newPassword, setNewPassword] = useState('');
   const [newPerms, setNewPerms] = useState<UserPermissions>(() => {
-    const d = getDefaultPermissionsForRole('GIÁO VIÊN CHỦ NHIỆM');
+    const d = getDefaultPermissionsForRole('Giáo viên Tiểu học');
     return {
       canReview: d.canReview,
       canApprove: d.canApprove,
@@ -129,9 +131,9 @@ export function AdminAndAppsScriptView({
 
   // Batch import & CSV/email upload (always visible)
   const [batchText, setBatchText] = useState('');
-  const [batchDefaultRole, setBatchDefaultRole] = useState('GIÁO VIÊN CHỦ NHIỆM');
+  const [batchDefaultRole, setBatchDefaultRole] = useState('Giáo viên Tiểu học');
   const [batchDefaultTeam, setBatchDefaultTeam] = useState('Tổ chuyên môn khối 1');
-  const [batchDefaultKhung, setBatchDefaultKhung] = useState<KhungCode>('C');
+  const [batchDefaultKhung, setBatchDefaultKhung] = useState<KhungCode>('giao_vien_tieu_hoc');
   const [batchMsg, setBatchMsg] = useState('');
   const [batchFileName, setBatchFileName] = useState('');
   const [batchIssuedCsv, setBatchIssuedCsv] = useState<
@@ -142,7 +144,7 @@ export function AdminAndAppsScriptView({
   const [editingUser, setEditingUser] = useState<KpiUser | null>(null);
   const [editRole, setEditRole] = useState('');
   const [editTeam, setEditTeam] = useState('');
-  const [editKhung, setEditKhung] = useState<KhungCode>('C');
+  const [editKhung, setEditKhung] = useState<KhungCode>('giao_vien_tieu_hoc');
   const [editName, setEditName] = useState('');
   const [editPerms, setEditPerms] = useState<UserPermissions>({
     canReview: false,
@@ -213,25 +215,59 @@ export function AdminAndAppsScriptView({
   };
 
   const getDefaultKhungForRole = (role: string): KhungCode => {
+    const exact = SPECIFIC_POSITIONS.find(
+      (p) =>
+        p.position_name.toUpperCase() === role.trim().toUpperCase() ||
+        p.position_id === role.trim()
+    );
+    if (exact) return exact.position_id;
     const r = role.toUpperCase();
-    if (r.includes('PHÓ HIỆU TRƯỞNG') || r.includes('PHT')) return 'B';
-    if (r.includes('HIỆU TRƯỞNG')) return 'A';
-    if (r.includes('TỔ TRƯỞNG')) return 'E';
-    if (r.includes('TỔNG PHỤ TRÁCH')) return 'Đ';
-    if (r.includes('BỘ MÔN')) return 'D';
-    if (r.includes('VĂN THƯ') || r.includes('NHÂN VIÊN')) return 'G';
-    return 'C';
+    if (r.includes('PHÓ HIỆU TRƯỞNG') || r.includes('PHO_HIEU_TRUONG') || r.includes('PHT')) {
+      return 'pho_hieu_truong';
+    }
+    if (r.includes('HIỆU TRƯỞNG') || r.includes('HIEU_TRUONG')) return 'hieu_truong';
+    if (r.includes('KẾ TOÁN') || r.includes('TÀI VỤ')) return 'ke_toan_tai_vu';
+    if (r.includes('Y TẾ')) return 'y_te_hoc_duong';
+    if (r.includes('THƯ VIỆN') || r.includes('THIẾT BỊ')) return 'thu_vien_thiet_bi';
+    if (r.includes('CÔNG NGHỆ') || r === 'IT') return 'cong_nghe_thong_tin';
+    if (r.includes('BẢO VỆ')) return 'bao_ve';
+    if (r.includes('PHỤC VỤ') || r.includes('BÁN TRÚ')) return 'phuc_vu_ban_tru';
+    if (r.includes('VĂN THƯ') || r.includes('NHÂN VIÊN')) return 'van_thu_hanh_chinh';
+    return 'giao_vien_tieu_hoc';
   };
 
   const handleRoleSelectChange = (role: string) => {
     setNewRole(role);
-    setNewKhung(getDefaultKhungForRole(role));
+    const posId = getDefaultKhungForRole(role);
+    setNewKhung(posId);
+    if (posId === 'hieu_truong' || posId === 'pho_hieu_truong') {
+      setNewTeam('Ban giám hiệu');
+    } else if (role === 'ADMIN') {
+      setNewTeam('Ban quản trị');
+    }
     const d = getDefaultPermissionsForRole(role);
     setNewPerms({
       canReview: d.canReview,
       canApprove: d.canApprove,
       canManageUsers: d.canManageUsers,
     });
+  };
+
+  const handleNewKhungChange = (khung: KhungCode) => {
+    setNewKhung(khung);
+    const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === khung);
+    if (pos && newRole !== 'ADMIN') {
+      setNewRole(pos.position_name);
+      if (khung === 'hieu_truong' || khung === 'pho_hieu_truong') {
+        setNewTeam('Ban giám hiệu');
+      }
+      const d = getDefaultPermissionsForRole(pos.position_name);
+      setNewPerms({
+        canReview: d.canReview,
+        canApprove: d.canApprove,
+        canManageUsers: d.canManageUsers,
+      });
+    }
   };
 
   const deriveNameFromEmail = (email: string) => {
@@ -301,7 +337,7 @@ export function AdminAndAppsScriptView({
 
   const isPrimaryAdminEmail = (email: string) =>
     ORG_INFO.adminExceptions.some((a) => a.toLowerCase() === email.toLowerCase());
-  const validKhung: KhungCode[] = ['A', 'B', 'C', 'D', 'Đ', 'E', 'G'];
+  const validKhung: KhungCode[] = [...POSITION_IDS, 'A', 'B', 'C', 'D', 'Đ', 'E', 'G'];
 
   const parseBatchLines = (raw: string) => {
     const existingSet = new Set(users.map((u) => u.Email.toLowerCase()));
@@ -389,9 +425,10 @@ export function AdminAndAppsScriptView({
   const downloadSampleCsv = () => {
     const sample = [
       'Email,HoTen,VaiTro,ToNhom,Khung,MatKhau',
-      'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,GIÁO VIÊN CHỦ NHIỆM,Tổ chuyên môn khối 1,C,Kpi@2026',
-      'tranthib.thsoctrang@cantho.edu.vn,Trần Thị B,GIÁO VIÊN BỘ MÔN,Tổ chuyên môn khối 2,D,',
-      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,TỔ TRƯỞNG,Tổ chuyên môn khối 3,E,',
+      'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng (Nhóm A),Ban giám hiệu,hieu_truong,Kpi@2026',
+      'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng (Nhóm B),Ban giám hiệu,pho_hieu_truong,',
+      'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,',
+      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ Văn phòng - Đoàn thể,van_thu_hanh_chinh,',
     ].join('\n');
     const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -484,7 +521,7 @@ export function AdminAndAppsScriptView({
     setEditName(u.HoTen);
     setEditRole(u.VaiTro);
     setEditTeam(u.ToNhom);
-    setEditKhung(u.Khung);
+    setEditKhung(resolvePositionId(u.Khung, u.VaiTro));
     setEditPerms({
       canReview: p.canReview,
       canApprove: p.canApprove,
@@ -682,16 +719,16 @@ export function AdminAndAppsScriptView({
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-1">
-                  Khung
+                <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 lg:col-span-2">
+                  Vị trí việc làm
                   <select
                     value={newKhung}
-                    onChange={(e) => setNewKhung(e.target.value as KhungCode)}
+                    onChange={(e) => handleNewKhungChange(e.target.value as KhungCode)}
                     className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-slate-900"
                   >
                     {Object.entries(KHUNG_LABELS).map(([code, label]) => (
-                      <option key={code} value={code} title={label}>
-                        {code}
+                      <option key={code} value={code}>
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -843,15 +880,20 @@ export function AdminAndAppsScriptView({
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-                Khung mặc định
+                Vị trí việc làm mặc định
                 <select
                   value={batchDefaultKhung}
-                  onChange={(e) => setBatchDefaultKhung(e.target.value as KhungCode)}
+                  onChange={(e) => {
+                    const k = e.target.value as KhungCode;
+                    setBatchDefaultKhung(k);
+                    const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === k);
+                    if (pos) setBatchDefaultRole(pos.position_name);
+                  }}
                   className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-normal text-slate-900"
                 >
                   {Object.entries(KHUNG_LABELS).map(([code, label]) => (
                     <option key={code} value={code}>
-                      {code} – {label}
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -867,7 +909,7 @@ export function AdminAndAppsScriptView({
                 if (!e.target.value.trim()) setBatchFileName('');
               }}
               placeholder={
-                'nguyenvana.thsoctrang@cantho.edu.vn\ntranthib.thsoctrang@cantho.edu.vn\nhoặc: nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, GIÁO VIÊN CHỦ NHIỆM, Tổ chuyên môn khối 1, C, Kpi@2026'
+                'nguyenvana.thsoctrang@cantho.edu.vn\ntranthib.thsoctrang@cantho.edu.vn\nhoặc: nguyenvana.thsoctrang@cantho.edu.vn, Nguyễn Văn A, Giáo viên Tiểu học, Tổ chuyên môn khối 1, giao_vien_tieu_hoc, Kpi@2026'
               }
               className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             />
@@ -988,7 +1030,7 @@ export function AdminAndAppsScriptView({
                       <td className="px-4 py-3 text-xs text-slate-700">
                         <div className="font-medium">{u.VaiTro}</div>
                         <div className="text-slate-500">
-                          {u.ToNhom} · Khung {u.Khung}
+                          {u.ToNhom} · {getPositionLabel(u.Khung, u.VaiTro)}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
@@ -1252,30 +1294,23 @@ export function AdminAndAppsScriptView({
                 <div className="text-xs font-medium text-slate-600">Chọn nhanh vai trò phân quyền</div>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    'GIÁO VIÊN CHỦ NHIỆM',
-                    'TỔ TRƯỞNG',
-                    'PHÓ HIỆU TRƯỞNG',
-                    'HIỆU TRƯỞNG',
-                  ].map((rolePreset) => {
-                    const active = editRole.toUpperCase() === rolePreset;
+                    { role: 'Giáo viên Tiểu học', label: 'Giáo viên Tiểu học' },
+                    { role: 'Phó Hiệu trưởng (Nhóm B)', label: 'Phó Hiệu trưởng' },
+                    { role: 'Hiệu trưởng (Nhóm A)', label: 'Hiệu trưởng' },
+                  ].map((preset) => {
+                    const active = editRole.toUpperCase() === preset.role.toUpperCase();
                     return (
                       <button
-                        key={rolePreset}
+                        key={preset.role}
                         type="button"
-                        onClick={() => applyEditRolePreset(rolePreset)}
+                        onClick={() => applyEditRolePreset(preset.role)}
                         className={`h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors ${
                           active
                             ? 'border-blue-700 bg-blue-700 text-white'
                             : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        {rolePreset === 'GIÁO VIÊN CHỦ NHIỆM'
-                          ? 'Giáo viên'
-                          : rolePreset === 'TỔ TRƯỞNG'
-                            ? 'Tổ trưởng'
-                            : rolePreset === 'PHÓ HIỆU TRƯỞNG'
-                              ? 'Phó hiệu trưởng'
-                              : 'Hiệu trưởng'}
+                        {preset.label}
                       </button>
                     );
                   })}
@@ -1310,12 +1345,15 @@ export function AdminAndAppsScriptView({
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  Vai trò
+                  Vai trò (theo vị trí việc làm)
                   <select
                     value={editRole}
                     onChange={(e) => applyEditRolePreset(e.target.value)}
                     className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
                   >
+                    {editRole && !ROLE_OPTIONS.includes(editRole) && (
+                      <option value={editRole}>{editRole} (cũ)</option>
+                    )}
                     {ROLE_OPTIONS.map((r) => (
                       <option key={r} value={r}>
                         {r}
@@ -1324,15 +1362,22 @@ export function AdminAndAppsScriptView({
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  Khung nhiệm vụ
+                  Vị trí việc làm
                   <select
                     value={editKhung}
-                    onChange={(e) => setEditKhung(e.target.value as KhungCode)}
+                    onChange={(e) => {
+                      const k = e.target.value as KhungCode;
+                      setEditKhung(k);
+                      const pos = SPECIFIC_POSITIONS.find((p) => p.position_id === k);
+                      if (pos && editRole !== 'ADMIN') {
+                        setEditRole(pos.position_name);
+                      }
+                    }}
                     className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
                   >
                     {Object.entries(KHUNG_LABELS).map(([code, label]) => (
                       <option key={code} value={code}>
-                        {code} – {label}
+                        {label}
                       </option>
                     ))}
                   </select>

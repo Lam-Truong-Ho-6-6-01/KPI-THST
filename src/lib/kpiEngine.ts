@@ -1,6 +1,5 @@
-import { INITIAL_STORE, ORG_INFO } from '../data/kpiData';
+import { INITIAL_STORE, ORG_INFO, SCORING_CONFIG } from '../data/kpiData';
 import type {
-  BonusType,
   EvaluationDraftItem,
   KpiPeriod,
   KpiStore,
@@ -10,7 +9,7 @@ import type {
 } from '../types/kpi';
 
 export const ALLOWED_EMAIL_REGEX = /^[a-z0-9._-]+\.thsoctrang@cantho\.edu\.vn$/i;
-const STORAGE_KEY = 'kpi_th_soctrang_store_v1';
+const STORAGE_KEY = 'kpi_th_soctrang_store_v2';
 
 export function getRoleFlags(vaiTro?: string): RoleFlags {
   const r = String(vaiTro || '').toUpperCase();
@@ -66,37 +65,48 @@ export function formatNow(): string {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function rateToCoef(r: number): number {
-  if (r >= 0.95) return Math.min(0.9, 0.85 + (r - 0.95));
-  if (r >= 0.5) return 0.5 + (r - 0.5) * (0.34 / 0.45);
-  return r * 0.98;
-}
-
-export function calcBonus(
-  type: BonusType,
-  earlyDays: number,
-  assigned: number,
-  completed: number
-): number {
-  if (type === 'V1') {
-    if (assigned <= 0) return 0;
-    const overPct = Math.floor((((completed - assigned) / assigned) * 100) / 10);
-    return overPct >= 1 ? Math.min(0.06, overPct * 0.02) : 0;
-  }
-  if (type === 'V2') {
-    return earlyDays >= 10 ? 0.04 : earlyDays >= 5 ? 0.03 : earlyDays >= 2 ? 0.02 : 0;
-  }
-  if (type === 'V3' || type === 'V5') return 0.03;
-  if (type === 'V4') return 0.05;
-  return 0;
-}
-
-export function calcGrade(total: number, workDays: number, totalWorkDays: number): string {
+export function calcGrade(
+  total: number,
+  workDays: number,
+  totalWorkDays: number,
+  minCoef = 1
+): string {
   if (totalWorkDays > 0 && workDays / totalWorkDays < 0.5) return 'Không xếp loại';
-  if (total >= 90) return 'A';
-  if (total >= 70) return 'B';
-  if (total >= 50) return 'C';
-  return 'D';
+  if (total >= 90) {
+    return minCoef >= SCORING_CONFIG.minCriterionForExcellent
+      ? 'Hoàn thành xuất sắc nhiệm vụ'
+      : 'Hoàn thành tốt nhiệm vụ';
+  }
+  if (total >= 75) return 'Hoàn thành tốt nhiệm vụ';
+  if (total >= 60) return 'Hoàn thành nhiệm vụ';
+  return 'Không hoàn thành nhiệm vụ';
+}
+
+export function shortGradeLabel(grade?: string): string {
+  const g = String(grade || '').trim();
+  if (!g) return 'Chưa xếp loại';
+  const low = g.toLowerCase();
+  if (low.includes('xuất sắc') || g === 'A') return 'Xuất sắc';
+  if (low.includes('tốt') || g === 'B') return 'Tốt';
+  if (low.includes('không hoàn thành') || g === 'D') return 'Không HT';
+  if (low.includes('hoàn thành') || g === 'C') return 'Hoàn thành';
+  return g;
+}
+
+export function gradeTextColor(grade?: string): string {
+  const short = shortGradeLabel(grade);
+  switch (short) {
+    case 'Xuất sắc':
+      return 'text-emerald-700';
+    case 'Tốt':
+      return 'text-blue-700';
+    case 'Hoàn thành':
+      return 'text-amber-700';
+    case 'Không HT':
+      return 'text-rose-700';
+    default:
+      return 'text-slate-600';
+  }
 }
 
 export interface ComputedItemResult {
@@ -112,6 +122,7 @@ export interface ComputedItemResult {
   invalidUrl: boolean;
   missingBonusUrl: boolean;
   missingEvidence: boolean;
+  belowMinForExcellent: boolean;
   rate: number;
 }
 
@@ -123,62 +134,52 @@ export function computeEvaluation(
   const activeSumII = items
     .filter((i) => i.section === 'II' && i.active)
     .reduce((sum, i) => sum + Number(i.maxPoints || 0), 0);
-  const scaleII = activeSumII > 0 ? 70 / activeSumII : 1;
+  const scaleII = activeSumII > 0 ? SCORING_CONFIG.specificMaxScore / activeSumII : 1;
 
   let sumI = 0;
   let sumII = 0;
+  let minCoef = 1;
   const byCode: Record<string, ComputedItemResult> = {};
   const missingCodes: string[] = [];
   const invalidUrlCodes: string[] = [];
   const missingBonusCodes: string[] = [];
+  const belowThresholdCodes: string[] = [];
 
   for (const it of items) {
     const active = it.section === 'I' ? true : it.active;
     const effMax = it.section === 'II' ? (active ? it.maxPoints * scaleII : 0) : it.maxPoints;
-    const assigned = Math.max(0, Number(it.assigned || 0));
-    const completed = Math.max(0, Number(it.completed || 0));
-    const rate = assigned > 0 ? Math.min(1, completed / assigned) : 0;
     const ev = it.evidence.trim();
-    const bEv = it.bonusEvidence.trim();
 
     let baseCoef = 0;
     let warning = '';
     let missingEvidence = false;
     let invalidUrl = false;
-    let missingBonusUrl = false;
+    const missingBonusUrl = false;
 
     if (it.section === 'I') {
       baseCoef = clamp(toNum(it.coefficient), 0, 1);
     } else if (active) {
-      if (it.code !== 'E.1' && !ev) {
-        baseCoef = 0;
+      baseCoef = clamp(toNum(it.coefficient), 0, 1);
+      if (!ev) {
         missingEvidence = true;
         missingCodes.push(it.code);
-        warning = 'Chưa có minh chứng sản phẩm → hệ số 0,00.';
-      } else {
-        if (it.code !== 'E.1' && ev && !isValidDriveUrl(ev)) {
-          invalidUrl = true;
-          invalidUrlCodes.push(it.code);
-          warning = 'Link cần bắt đầu bằng https://drive.google.com hoặc https://docs.google.com.';
-        }
-        if (assigned > 0) baseCoef = rateToCoef(rate);
-        else baseCoef = clamp(toNum(it.coefficient), 0, 0.9);
-      }
-
-      if (it.bonusType && (!bEv || !isValidDriveUrl(bEv))) {
-        missingBonusUrl = true;
-        missingBonusCodes.push(it.code);
-        warning = (warning ? `${warning} ` : '') + 'Thiếu hoặc sai định dạng link minh chứng vượt.';
+        warning = 'Bắt buộc nhập link Google Drive/Docs minh chứng khi gửi đánh giá.';
+      } else if (!isValidDriveUrl(ev)) {
+        invalidUrl = true;
+        invalidUrlCodes.push(it.code);
+        warning = 'Link cần bắt đầu bằng https://drive.google.com hoặc https://docs.google.com.';
       }
     }
 
-    const earlyDays = Math.max(0, Math.floor(Number(it.earlyDays || 0)));
-    const bonusCoef =
-      active && baseCoef >= 0.9 && ev && bEv && isValidDriveUrl(bEv) && it.bonusType
-        ? calcBonus(it.bonusType, earlyDays, assigned, completed)
-        : 0;
-    const finalCoef = Math.min(1, baseCoef + bonusCoef);
+    const finalCoef = clamp(baseCoef, 0, 1);
     const score = active ? effMax * finalCoef : 0;
+    const belowMinForExcellent =
+      active && finalCoef < SCORING_CONFIG.minCriterionForExcellent;
+
+    if (active) {
+      if (finalCoef < minCoef) minCoef = finalCoef;
+      if (belowMinForExcellent) belowThresholdCodes.push(it.code);
+    }
 
     if (it.section === 'I') sumI += score;
     else sumII += score;
@@ -188,22 +189,25 @@ export function computeEvaluation(
       section: it.section,
       active,
       effMax,
-      baseCoef,
-      bonusCoef,
+      baseCoef: finalCoef,
+      bonusCoef: 0,
       finalCoef,
       score,
       warning,
       invalidUrl,
       missingBonusUrl,
       missingEvidence,
-      rate,
+      belowMinForExcellent,
+      rate: finalCoef,
     };
   }
 
   const rI = round1(sumI);
   const rII = round1(sumII);
-  const total = round1(Math.min(100, rI + rII));
-  const grade = calcGrade(total, workDays, totalWorkDays);
+  const total = round1(Math.min(SCORING_CONFIG.totalMaxScore, rI + rII));
+  const grade = calcGrade(total, workDays, totalWorkDays, minCoef);
+  const cappedByMinCoef =
+    total >= 90 && minCoef < SCORING_CONFIG.minCriterionForExcellent;
 
   return {
     byCode,
@@ -211,6 +215,9 @@ export function computeEvaluation(
     sumII: rII,
     total,
     grade,
+    minCoef,
+    cappedByMinCoef,
+    belowThresholdCodes,
     scaleII,
     missingCodes,
     invalidUrlCodes,
@@ -234,17 +241,17 @@ export function buildScoreRecords(
       Phan: it.section,
       MaTieuChi: it.code,
       CoPhatSinh: it.section === 'I' ? true : it.active,
-      SoDuocGiao: Math.max(0, Number(it.assigned || 0)),
-      SoHoanThanh: Math.max(0, Number(it.completed || 0)),
-      TyLeDat: it.assigned > 0 ? Math.round(res.rate * 1000) / 10 : '',
+      SoDuocGiao: 0,
+      SoHoanThanh: 0,
+      TyLeDat: '',
       HeSoCoBan: round2(res.baseCoef),
-      LoaiVuot: it.bonusType,
-      NgaySom: Math.max(0, Math.floor(Number(it.earlyDays || 0))),
-      HeSoVuot: round2(res.bonusCoef),
+      LoaiVuot: '',
+      NgaySom: 0,
+      HeSoVuot: 0,
       HeSoChot: round2(res.finalCoef),
       MinhChung: it.evidence.trim(),
-      MinhChungVuot: it.bonusEvidence.trim(),
-      DienGiaiVuot: it.bonusDesc.trim(),
+      MinhChungVuot: '',
+      DienGiaiVuot: '',
       GhiChu: it.note.trim(),
       Diem: round2(res.score),
     };
@@ -280,34 +287,6 @@ export function loadStore(): KpiStore {
     const parsed = JSON.parse(raw) as KpiStore;
     if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.periods)) {
       return INITIAL_STORE;
-    }
-    const hasQuarterly = parsed.periods.some((p) => /-Q[1-4]$/i.test(String(p.MaKy || '')));
-    if (!hasQuarterly) {
-      return {
-        ...parsed,
-        periods: INITIAL_STORE.periods,
-        submissions: [
-          ...parsed.submissions,
-          ...INITIAL_STORE.submissions.filter(
-            (s) =>
-              !parsed.submissions.some(
-                (ex) => ex.Email.toLowerCase() === s.Email.toLowerCase() && ex.MaKy === s.MaKy
-              )
-          ),
-        ],
-        scores: [
-          ...parsed.scores,
-          ...INITIAL_STORE.scores.filter(
-            (sc) =>
-              !parsed.scores.some(
-                (ex) =>
-                  ex.Email.toLowerCase() === sc.Email.toLowerCase() &&
-                  ex.MaKy === sc.MaKy &&
-                  ex.MaTieuChi === sc.MaTieuChi
-              )
-          ),
-        ],
-      };
     }
     return parsed;
   } catch {

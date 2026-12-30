@@ -489,6 +489,22 @@ function adminSaveUser(token, userData) {
   const qAD = isPrimaryAdmin ? true : userData.QuyenAdmin === true;
   const statusVal = isPrimaryAdmin ? 'ACTIVE' : String(userData.TrangThai || 'ACTIVE').toUpperCase();
 
+  const validPos = [
+    'hieu_truong',
+    'pho_hieu_truong',
+    'giao_vien_tieu_hoc',
+    'ke_toan_tai_vu',
+    'van_thu_hanh_chinh',
+    'y_te_hoc_duong',
+    'thu_vien_thiet_bi',
+    'cong_nghe_thong_tin',
+    'bao_ve',
+    'phuc_vu_ban_tru',
+    'A', 'B', 'C', 'D', 'Đ', 'E', 'G'
+  ];
+  const rawKhung = String(userData.Khung || 'giao_vien_tieu_hoc').trim();
+  const safeKhung = validPos.indexOf(rawKhung) !== -1 ? rawKhung : 'giao_vien_tieu_hoc';
+
   if (rowIdx === -1) {
     const pw = String(userData.Password || '').trim();
     if (pw.length < 6) throw new Error('Mật khẩu khởi tạo phải có ít nhất 6 ký tự.');
@@ -497,9 +513,9 @@ function adminSaveUser(token, userData) {
     sh.appendRow([
       tEmail,
       String(userData.HoTen || '').trim(),
-      String(userData.VaiTro || 'GIÁO VIÊN CHỦ NHIỆM').trim(),
+      String(userData.VaiTro || 'Giáo viên Tiểu học').trim(),
       String(userData.ToNhom || '').trim(),
-      String(userData.Khung || 'C').trim(),
+      safeKhung,
       statusVal,
       salt, hash, true, qXN, qPD, qAD
     ]);
@@ -507,9 +523,9 @@ function adminSaveUser(token, userData) {
   } else {
     sh.getRange(rowIdx, 2, 1, 5).setValues([[
       String(userData.HoTen || '').trim(),
-      String(userData.VaiTro || 'GIÁO VIÊN CHỦ NHIỆM').trim(),
+      String(userData.VaiTro || 'Giáo viên Tiểu học').trim(),
       String(userData.ToNhom || '').trim(),
-      String(userData.Khung || 'C').trim(),
+      safeKhung,
       statusVal
     ]]);
     sh.getRange(rowIdx, 10, 1, 3).setValues([[qXN, qPD, qAD]]);
@@ -546,7 +562,19 @@ function adminBatchCreateUsers(token, rows) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('Danh sách tải lên trống.');
 
   const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.USERS);
-  const validKhung = ['A', 'B', 'C', 'D', 'Đ', 'E', 'G'];
+  const validKhung = [
+    'hieu_truong',
+    'pho_hieu_truong',
+    'giao_vien_tieu_hoc',
+    'ke_toan_tai_vu',
+    'van_thu_hanh_chinh',
+    'y_te_hoc_duong',
+    'thu_vien_thiet_bi',
+    'cong_nghe_thong_tin',
+    'bao_ve',
+    'phuc_vu_ban_tru',
+    'A', 'B', 'C', 'D', 'Đ', 'E', 'G'
+  ];
   const existing = {};
   readObjects_(sh).forEach(u => {
     const em = String(u.Email || '').trim().toLowerCase();
@@ -574,10 +602,10 @@ function adminBatchCreateUsers(token, rows) {
       return;
     }
     existing[tEmail] = true;
-    const role = String((r && r.VaiTro) || 'GIÁO VIÊN CHỦ NHIỆM').trim();
+    const role = String((r && r.VaiTro) || 'Giáo viên Tiểu học').trim();
     const team = String((r && r.ToNhom) || 'Tổ chuyên môn').trim();
-    const rawKhung = String((r && r.Khung) || 'C').trim();
-    const khung = validKhung.indexOf(rawKhung) !== -1 ? rawKhung : 'C';
+    const rawKhung = String((r && r.Khung) || 'giao_vien_tieu_hoc').trim();
+    const khung = validKhung.indexOf(rawKhung) !== -1 ? rawKhung : 'giao_vien_tieu_hoc';
     const rawPw = String((r && r.Password) || '').trim();
     const plainPw = rawPw.length >= 6 ? rawPw : generateTempPassword_();
     const defFlags = getRoleFlags_({ VaiTro: role });
@@ -1179,20 +1207,36 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
   const items = payload.items || [];
   if (!items.length) throw new Error('Chưa có nội dung để lưu.');
 
+  const validPositions = [
+    'hieu_truong',
+    'pho_hieu_truong',
+    'giao_vien_tieu_hoc',
+    'ke_toan_tai_vu',
+    'van_thu_hanh_chinh',
+    'y_te_hoc_duong',
+    'thu_vien_thiet_bi',
+    'cong_nghe_thong_tin',
+    'bao_ve',
+    'phuc_vu_ban_tru'
+  ];
+  const reqPos = String(payload.positionId || '').trim();
+  if (reqPos && validPositions.indexOf(reqPos) !== -1 && reqPos !== String(user.Khung || '').trim()) {
+    const usersSh = ss.getSheetByName(CFG.SHEETS.USERS);
+    const uRow = findUserRow_(usersSh, email);
+    if (uRow !== -1) usersSh.getRange(uRow, 5).setValue(reqPos);
+  }
+
   if (isSubmit) {
-    const missing = [], invalid = [], missingBonus = [];
+    const missing = [], invalid = [];
     items.forEach(it => {
-      if (it.section === 'II' && it.active && it.code !== 'E.1') {
+      if (it.section === 'II' && it.active) {
         const ev = String(it.evidence || '').trim();
-        const bEv = String(it.bonusEvidence || '').trim();
         if (!ev) missing.push(it.code);
         else if (!isValidDriveUrl_(ev)) invalid.push(it.code);
-        if (it.bonusType && (!bEv || !isValidDriveUrl_(bEv))) missingBonus.push(it.code);
       }
     });
-    if (missing.length) throw new Error('Thiếu minh chứng sản phẩm ở mục: ' + missing.join(', '));
+    if (missing.length) throw new Error('Thiếu link minh chứng Google Drive/Docs ở mục: ' + missing.join(', '));
     if (invalid.length) throw new Error('Link minh chứng phải là link Google Drive/Docs hợp lệ ở mục: ' + invalid.join(', '));
-    if (missingBonus.length) throw new Error('Thiếu hoặc sai định dạng link minh chứng vượt ở mục: ' + missingBonus.join(', '));
   }
 
   const activeTasks = items.filter(it => it.section === 'II' && it.active);
@@ -1200,6 +1244,8 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
   const scaleII = (baseSumII > 0) ? (70 / baseSumII) : 1;
 
   let sumI = 0, sumII = 0;
+  let minCoef = 1;
+  let hasActiveItem = false;
   const now = new Date();
   const rowsToSave = [];
 
@@ -1207,34 +1253,27 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
     const baseMax = Number(it.maxPoints || 0);
     const active = it.section === 'I' ? true : !!it.active;
     const effMax = (it.section === 'II') ? (active ? baseMax * scaleII : 0) : baseMax;
-    const assigned = Math.max(0, Number(it.assigned || 0));
-    const completed = Math.max(0, Number(it.completed || 0));
-    const rate = assigned > 0 ? Math.min(1, completed / assigned) : 0;
-
-    let baseCoef = 0;
-    if (it.section === 'I') baseCoef = clamp_(toNum_(it.coefficient), 0, 1);
-    else if (active) {
-      if (it.code !== 'E.1' && !String(it.evidence || '').trim()) baseCoef = 0;
-      else if (assigned > 0) baseCoef = rateToCoef_(rate);
-      else baseCoef = clamp_(toNum_(it.coefficient), 0, 0.90);
+    const rawCoef = it.coefficient;
+    const defaultCoef = it.section === 'I' ? 0.85 : 0.90;
+    const baseCoef = active
+      ? ((rawCoef === undefined || rawCoef === null || rawCoef === '')
+          ? defaultCoef
+          : clamp_(toNum_(rawCoef), 0, 1))
+      : 0;
+    const finalCoef = baseCoef;
+    if (active) {
+      hasActiveItem = true;
+      if (finalCoef < minCoef) minCoef = finalCoef;
     }
-
-    const bonusType = String(it.bonusType || '').trim();
-    const earlyDays = Math.max(0, Math.floor(Number(it.earlyDays || 0)));
-    let bonusCoef = 0;
-    if (active && baseCoef >= 0.90 && String(it.evidence || '').trim() && String(it.bonusEvidence || '').trim() && bonusType) {
-      bonusCoef = calcBonus_(bonusType, earlyDays, assigned, completed);
-    }
-    const finalCoef = Math.min(1, baseCoef + bonusCoef);
     const score = active ? (effMax * finalCoef) : 0;
     if (it.section === 'I') sumI += score; else sumII += score;
 
     rowsToSave.push([
       now, email, payload.period, it.section, it.code, active,
-      assigned, completed, assigned > 0 ? Math.round(rate * 1000) / 10 : '',
-      round2_(baseCoef), bonusType, earlyDays, round2_(bonusCoef), round2_(finalCoef),
-      String(it.evidence || '').trim(), String(it.bonusEvidence || '').trim(),
-      String(it.bonusDesc || '').trim(), String(it.note || '').trim(), round2_(score)
+      0, 0, '',
+      round2_(baseCoef), '', 0, 0, round2_(finalCoef),
+      String(it.evidence || '').trim(), '',
+      '', String(it.note || '').trim(), round2_(score)
     ]);
   });
 
@@ -1243,7 +1282,7 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
   const total = round1_(Math.min(100, sumI + sumII));
   const workDays = Number(payload.workDays || 0);
   const totalWorkDays = Number(payload.totalWorkDays || 0);
-  const grade = calcGrade_(total, workDays, totalWorkDays);
+  const grade = calcGrade_(total, workDays, totalWorkDays, hasActiveItem ? minCoef : 0);
 
   const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
   deleteRowsByEmailPeriod_(scoresSh, email, payload.period, 2, 3);
@@ -1287,12 +1326,16 @@ function calcBonus_(type, earlyDays, assigned, completed) {
   if (type === 'V4') return 0.05;
   return 0;
 }
-function calcGrade_(total, workDays, totalWorkDays) {
+function calcGrade_(total, workDays, totalWorkDays, minCoef) {
   if (totalWorkDays > 0 && workDays / totalWorkDays < 0.5) return 'Không xếp loại';
-  if (total >= 90) return 'A';
-  if (total >= 70) return 'B';
-  if (total >= 50) return 'C';
-  return 'D';
+  if (total >= 90) {
+    return (minCoef === undefined || minCoef >= 0.70)
+      ? 'Hoàn thành xuất sắc nhiệm vụ'
+      : 'Hoàn thành tốt nhiệm vụ';
+  }
+  if (total >= 75) return 'Hoàn thành tốt nhiệm vụ';
+  if (total >= 60) return 'Hoàn thành nhiệm vụ';
+  return 'Không hoàn thành nhiệm vụ';
 }
 function getSubmission_(email, period) {
   return readObjects_(SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS))

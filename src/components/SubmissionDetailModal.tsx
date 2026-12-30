@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
-import { fmtNum, statusTextColor } from '../lib/kpiEngine';
+import { getPositionLabel } from '../data/kpiData';
+import { fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
@@ -46,8 +47,8 @@ export function SubmissionDetailModal({
               Phiếu {period.Thang} · {user.HoTen}
             </h3>
             <p className="mt-0.5 text-xs text-slate-600">
-              {user.ToNhom} · Khung {user.Khung} · Ngày công {submission.NgayCong}/
-              {submission.NgayLamViec} ·{' '}
+              {user.ToNhom} · {getPositionLabel(user.Khung, user.VaiTro)} · Ngày công{' '}
+              {submission.NgayCong}/{submission.NgayLamViec} ·{' '}
               <span className={`font-semibold ${statusTextColor(submission.TrangThai)}`}>
                 {submission.TrangThai}
               </span>
@@ -71,7 +72,8 @@ export function SubmissionDetailModal({
             (I: {fmtNum(submission.DiemPhanI, 1)} · II: {fmtNum(submission.DiemPhanII, 1)})
           </span>
           <span>
-            Xếp loại: <strong>{submission.XepLoai}</strong>
+            Xếp loại:{' '}
+            <strong className={gradeTextColor(submission.XepLoai)}>{submission.XepLoai}</strong>
           </span>
         </div>
 
@@ -81,7 +83,7 @@ export function SubmissionDetailModal({
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <th className="px-3 py-2 font-medium">Mã</th>
                 <th className="px-3 py-2 font-medium">Nội dung</th>
-                <th className="px-3 py-2 text-center font-medium">SL giao/HT</th>
+                <th className="px-3 py-2 text-center font-medium">Tối đa</th>
                 <th className="px-3 py-2 text-right font-medium">Hệ số</th>
                 <th className="px-3 py-2 text-right font-medium">Điểm</th>
                 <th className="px-3 py-2 font-medium">Minh chứng</th>
@@ -89,7 +91,7 @@ export function SubmissionDetailModal({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {scores.map((r) => {
-                const meta = getCriterionMeta(r.Phan, r.MaTieuChi);
+                const meta = getCriterionMeta(r.Phan, r.MaTieuChi, user.Khung, user.VaiTro);
                 return (
                   <tr key={`${r.Phan}-${r.MaTieuChi}`} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">
@@ -97,11 +99,7 @@ export function SubmissionDetailModal({
                     </td>
                     <td className="px-3 py-2 text-slate-900">{meta.title}</td>
                     <td className="px-3 py-2 text-center tabular-nums text-slate-600">
-                      {r.Phan === 'II'
-                        ? r.CoPhatSinh
-                          ? `${r.SoDuocGiao}/${r.SoHoanThanh}`
-                          : 'KPS'
-                        : '—'}
+                      {r.Phan === 'II' && !r.CoPhatSinh ? 'KPS' : fmtNum(meta.maxPoints, 0)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-slate-700">
                       {fmtNum(r.HeSoChot, 2)}
