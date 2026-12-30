@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckCheck, Eye, FileText, Plus, Search } from 'lucide-react';
+import { CheckCheck, Eye, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import { resolvePermissions } from '../lib/auth';
 import { fmtNum, formatPeriodLabel, statusTextColor } from '../lib/kpiEngine';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -29,6 +29,7 @@ interface ReviewApproveViewProps {
   onApproveAll: (period: string) => number;
   onOpenPL3: (email: string, period: string) => void;
   onManagePeriods?: () => void;
+  onDeleteSubmission?: (targetEmail: string, period: string) => void;
 }
 
 export function ReviewApproveView({
@@ -45,12 +46,14 @@ export function ReviewApproveView({
   onApproveAll,
   onOpenPL3,
   onManagePeriods,
+  onDeleteSubmission,
 }: ReviewApproveViewProps) {
   const [statusFilter, setStatusFilter] = useState<string>(
     mode === 'review' ? 'Chờ xác nhận' : 'ALL'
   );
   const [search, setSearch] = useState('');
   const [detailTarget, setDetailTarget] = useState<string | null>(null);
+  const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>('');
 
   const flags = resolvePermissions(currentUser);
@@ -226,7 +229,10 @@ export function ReviewApproveView({
         {/* Segmented status filter */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
-            {['ALL', 'Chờ xác nhận', 'Chờ phê duyệt', 'Đã phê duyệt', 'Trả lại'].map((st) => (
+            {(onDeleteSubmission
+              ? ['ALL', 'Nháp', 'Chờ xác nhận', 'Chờ phê duyệt', 'Đã phê duyệt', 'Trả lại']
+              : ['ALL', 'Chờ xác nhận', 'Chờ phê duyệt', 'Đã phê duyệt', 'Trả lại']
+            ).map((st) => (
               <button
                 key={st}
                 type="button"
@@ -303,6 +309,43 @@ export function ReviewApproveView({
                         <FileText className="h-3.5 w-3.5" />
                         PL III
                       </button>
+                      {onDeleteSubmission && (flags.isAdmin || flags.canManageUsers) && (
+                        confirmDeleteEmail === sub.Email ? (
+                          <span className="ml-1.5 inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteSubmission(sub.Email, sub.MaKy);
+                                setConfirmDeleteEmail(null);
+                                if (detailTarget?.toLowerCase() === sub.Email.toLowerCase()) {
+                                  setDetailTarget(null);
+                                }
+                                setNotice(`Đã xóa phiếu đánh giá của ${user.HoTen}.`);
+                              }}
+                              className="inline-flex h-8 items-center rounded-md bg-rose-600 px-2.5 text-xs font-semibold text-white hover:bg-rose-700"
+                            >
+                              Xóa thật
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteEmail(null)}
+                              className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              Hủy
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteEmail(sub.Email)}
+                            title="Xóa phiếu đánh giá"
+                            aria-label={`Xóa phiếu của ${user.HoTen}`}
+                            className="ml-1.5 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-500 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )
+                      )}
                     </td>
                   </tr>
                 ))}

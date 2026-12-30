@@ -201,7 +201,7 @@
             <option>GIÁO VIÊN BỘ MÔN</option>
             <option>TỔ TRƯỞNG</option>
             <option>TỔNG PHỤ TRÁCH ĐỘI</option>
-            <option>NHÂN VIÊN VĂN THƯ</option>
+            <option>NHÂN VIÊN</option>
             <option>PHÓ HIỆU TRƯỞNG</option>
             <option>HIỆU TRƯỞNG</option>
             <option>ADMIN</option>
@@ -222,7 +222,11 @@
             <option>Tổ chuyên môn khối 3</option>
             <option selected>Tổ chuyên môn khối 4</option>
             <option>Tổ chuyên môn khối 5</option>
-            <option>Tổ bộ môn</option>
+            <option>Tổ Tin học</option>
+            <option>Tổ Âm nhạc</option>
+            <option>Tổ Giáo dục thể chất</option>
+            <option>Tổ Ngoại ngữ</option>
+            <option>Tổ Mỹ thuật</option>
             <option>Tổ Văn phòng - Đoàn thể</option>
           </select>
         </label>
@@ -609,7 +613,7 @@ function syncAdminRoleDefaults() {
   document.getElementById('admQXN').checked = isAdmin || isHT || isPHT || isTT;
   document.getElementById('admQPD').checked = isAdmin || isHT;
   document.getElementById('admQAD').checked = isAdmin;
-  const k = isPHT ? 'B' : (r.includes('HIỆU TRƯỞNG') ? 'A' : isTT ? 'E' : r.includes('TỔNG PHỤ TRÁCH') ? 'Đ' : r.includes('BỘ MÔN') ? 'D' : r.includes('VĂN THƯ') ? 'G' : 'C');
+  const k = isPHT ? 'B' : (r.includes('HIỆU TRƯỞNG') ? 'A' : isTT ? 'E' : r.includes('TỔNG PHỤ TRÁCH') ? 'Đ' : r.includes('BỘ MÔN') ? 'D' : (r.includes('NHÂN VIÊN') || r.includes('VĂN THƯ')) ? 'G' : 'C');
   document.getElementById('admKhung').value = k;
 }
 

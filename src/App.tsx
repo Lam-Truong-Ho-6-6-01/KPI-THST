@@ -629,6 +629,33 @@ export default function App() {
     return count;
   };
 
+  const handleDeleteSubmission = (targetEmail: string, period: string) => {
+    if (!currentUser || !(roleFlags.isAdmin || roleFlags.canManageUsers)) return;
+    const tEm = targetEmail.toLowerCase();
+    if (connected) {
+      void runGasMutation('adminDeleteSubmission', {
+        targetEmail: tEm,
+        period,
+      });
+      return;
+    }
+    setStore((prev) => ({
+      ...prev,
+      submissions: prev.submissions.filter(
+        (s) => !(s.Email.toLowerCase() === tEm && String(s.MaKy) === String(period))
+      ),
+      scores: prev.scores.filter(
+        (r) => !(r.Email.toLowerCase() === tEm && String(r.MaKy) === String(period))
+      ),
+      logs: appendLog(
+        prev,
+        'ADMIN_DELETE_SUBMISSION',
+        period,
+        `Xóa phiếu đánh giá của ${tEm}`
+      ),
+    }));
+  };
+
   const handleSavePartIV = (
     email: string,
     periodCode: string,
@@ -1214,6 +1241,9 @@ export default function App() {
               onApproveAll={handleApproveAll}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
               onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
+              onDeleteSubmission={
+                roleFlags.isAdmin || roleFlags.canManageUsers ? handleDeleteSubmission : undefined
+              }
             />
           )}
 
@@ -1232,6 +1262,9 @@ export default function App() {
               onApproveAll={handleApproveAll}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
               onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
+              onDeleteSubmission={
+                roleFlags.isAdmin || roleFlags.canManageUsers ? handleDeleteSubmission : undefined
+              }
             />
           )}
 

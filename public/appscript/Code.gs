@@ -112,6 +112,8 @@ function doPost(e) {
         return jsonOut_(togglePeriodStatus(token, body.maKy));
       case 'deletePeriod':
         return jsonOut_(deletePeriod(token, body.maKy));
+      case 'adminDeleteSubmission':
+        return jsonOut_(adminDeleteSubmission(token, body.targetEmail, body.period));
       default:
         return jsonOut_({ ok: false, message: 'Thao tác API không hợp lệ: ' + action });
     }
@@ -763,6 +765,30 @@ function deletePeriod(token, maKy) {
   }
   sh.deleteRow(rowIdx);
   logAction_(email, 'DELETE_PERIOD', key, 'Xóa kỳ đánh giá ' + key);
+  return { ok: true };
+}
+
+function adminDeleteSubmission(token, targetEmail, periodCode) {
+  const email = resolveSessionEmail_(token);
+  const me = findUserRaw_(email);
+  const flags = getRoleFlags_(me);
+  if (!me || !(flags.isAdmin || flags.canManageUsers)) {
+    throw new Error('Chỉ Admin mới có quyền xóa phiếu đánh giá.');
+  }
+  const tEmail = String(targetEmail || '').trim().toLowerCase();
+  const period = String(periodCode || '').trim();
+  if (!tEmail || !period) throw new Error('Thiếu email hoặc mã kỳ đánh giá.');
+
+  const ss = SpreadsheetApp.getActive();
+  const subSh = ss.getSheetByName(CFG.SHEETS.SUBMISSIONS);
+  const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
+  if (!subSh) throw new Error('Không tìm thấy sheet Submissions.');
+  const existingRow = findSubmissionRow_(subSh, tEmail, period);
+  if (existingRow === -1) throw new Error('Không tìm thấy phiếu đánh giá cần xóa.');
+
+  deleteRowsByEmailPeriod_(subSh, tEmail, period, 1, 2);
+  if (scoresSh) deleteRowsByEmailPeriod_(scoresSh, tEmail, period, 2, 3);
+  logAction_(email, 'ADMIN_DELETE_SUBMISSION', period, 'Xóa phiếu đánh giá của ' + tEmail);
   return { ok: true };
 }
 

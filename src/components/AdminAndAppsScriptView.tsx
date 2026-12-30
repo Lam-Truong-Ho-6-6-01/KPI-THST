@@ -51,7 +51,7 @@ const ROLE_OPTIONS = [
   'GIÁO VIÊN BỘ MÔN',
   'TỔ TRƯỞNG',
   'TỔNG PHỤ TRÁCH ĐỘI',
-  'NHÂN VIÊN VĂN THƯ',
+  'NHÂN VIÊN',
   'PHÓ HIỆU TRƯỞNG',
   'HIỆU TRƯỞNG',
   'ADMIN',
@@ -65,7 +65,11 @@ const TEAM_OPTIONS = [
   'Tổ chuyên môn khối 3',
   'Tổ chuyên môn khối 4',
   'Tổ chuyên môn khối 5',
-  'Tổ bộ môn',
+  'Tổ Tin học',
+  'Tổ Âm nhạc',
+  'Tổ Giáo dục thể chất',
+  'Tổ Ngoại ngữ',
+  'Tổ Mỹ thuật',
   'Tổ Văn phòng - Đoàn thể',
 ];
 
