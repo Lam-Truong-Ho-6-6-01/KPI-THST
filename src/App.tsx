@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CheckSquare,
   ClipboardCheck,
-  Code2,
   FileCheck2,
   FileText,
   KeyRound,
   LogOut,
   Menu,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { COMMON_CRITERIA, ORG_INFO, TASK_DEFINITIONS } from './data/kpiData';
 import {
   DEMO_DEFAULT_PASSWORD,
+  canAccessAccountPermissionsPage,
   canManagePeriods,
   createCredentialPair,
   getSessionEmail,
@@ -235,11 +236,16 @@ export default function App() {
 
   const roleFlags = useMemo(() => resolvePermissions(currentUser), [currentUser]);
   const canManagePeriodsFlag = useMemo(() => canManagePeriods(currentUser), [currentUser]);
+  const canAccessAdminPage = useMemo(
+    () => canAccessAccountPermissionsPage(currentUser),
+    [currentUser]
+  );
 
   useEffect(() => {
     if (tab === 'review' && !roleFlags.canReview) setTab('self');
     if (tab === 'approve' && !roleFlags.canApprove) setTab('self');
-  }, [tab, roleFlags.canReview, roleFlags.canApprove]);
+    if (tab === 'admin' && !canAccessAdminPage) setTab('self');
+  }, [tab, roleFlags.canReview, roleFlags.canApprove, canAccessAdminPage]);
 
   const appendLog = (prev: KpiStore, action: string, period: string, content: string) => [
     ...prev.logs,
@@ -962,9 +968,9 @@ export default function App() {
     { key: 'approve', label: 'Phê duyệt', icon: FileCheck2, show: roleFlags.canApprove },
     {
       key: 'admin',
-      label: roleFlags.canManageUsers ? 'Phân quyền & Mã' : 'Mã Apps Script',
-      icon: Code2,
-      show: true,
+      label: 'Tài khoản-Phân vùng Quyền',
+      icon: ShieldCheck,
+      show: canAccessAdminPage,
     },
   ];
 
@@ -972,15 +978,13 @@ export default function App() {
     self: 'Tự đánh giá',
     review: 'Tổ trưởng xác nhận',
     approve: 'Hiệu trưởng phê duyệt',
-    admin: roleFlags.canManageUsers
-      ? 'Quản lý tài khoản, phân quyền & Apps Script'
-      : 'Mã Apps Script đã sửa',
+    admin: 'Tài khoản-Phân vùng Quyền',
   };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-4">
           <img
             src={`${import.meta.env.BASE_URL}school-logo.png`}
@@ -1003,14 +1007,14 @@ export default function App() {
                   key={n.key}
                   type="button"
                   onClick={() => setTab(n.key)}
-                  className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium leading-snug transition-colors ${
                     active
                       ? 'bg-blue-50 text-blue-800'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  {n.label}
+                  <span>{n.label}</span>
                 </button>
               );
             })}
@@ -1123,7 +1127,7 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <div className="lg:pl-60">
+      <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -1141,23 +1145,26 @@ export default function App() {
 
           <div className="flex shrink-0 items-center gap-2">
             <PWAInstallButton variant="header" />
-            <button
-              type="button"
-              onClick={() => setTab(tab === 'admin' ? 'self' : 'admin')}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-3.5 text-sm font-medium text-white transition-colors hover:bg-blue-800"
-            >
-              {tab === 'admin' ? (
-                <>
-                  <FileText className="h-4 w-4" />
-                  Mở phiếu KPI
-                </>
-              ) : (
-                <>
-                  <Code2 className="h-4 w-4" />
-                  {roleFlags.canManageUsers ? 'Phân quyền & Mã' : 'Tải mã Apps Script'}
-                </>
-              )}
-            </button>
+            {canAccessAdminPage && (
+              <button
+                type="button"
+                onClick={() => setTab(tab === 'admin' ? 'self' : 'admin')}
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-3.5 text-sm font-medium text-white transition-colors hover:bg-blue-800"
+              >
+                {tab === 'admin' ? (
+                  <>
+                    <FileText className="h-4 w-4" />
+                    Mở phiếu KPI
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-4 w-4" />
+                    <span className="hidden sm:inline">Tài khoản-Phân vùng Quyền</span>
+                    <span className="sm:hidden">Phân quyền</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </header>
 
@@ -1228,10 +1235,11 @@ export default function App() {
             />
           )}
 
-          {tab === 'admin' && (
+          {tab === 'admin' && canAccessAdminPage && (
             <AdminAndAppsScriptView
               currentUser={currentUser}
               canManageUsers={roleFlags.canManageUsers}
+              canViewAccounts={canAccessAdminPage}
               users={store.users}
               logs={store.logs}
               onAddUser={handleAddUser}

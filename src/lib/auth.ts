@@ -91,8 +91,8 @@ export function resolvePermissions(user?: KpiUser | null): RoleFlags {
   };
 }
 
-/** Admin, Hiệu trưởng và Phó hiệu trưởng được phép thêm/mở/khóa kỳ đánh giá. */
-export function canManagePeriods(user?: KpiUser | null): boolean {
+/** Chỉ Admin, Hiệu trưởng và Phó hiệu trưởng được phép xem trang Tài khoản-Phân vùng Quyền. */
+export function canAccessAccountPermissionsPage(user?: KpiUser | null): boolean {
   if (!user) return false;
   const flags = resolvePermissions(user);
   if (flags.isAdmin || flags.canManageUsers || flags.canApprove) return true;
@@ -104,6 +104,11 @@ export function canManagePeriods(user?: KpiUser | null): boolean {
     r.includes('PHÓ HIỆU TRƯỞNG') ||
     r.includes('PHT')
   );
+}
+
+/** Admin, Hiệu trưởng và Phó hiệu trưởng được phép thêm/mở/khóa kỳ đánh giá. */
+export function canManagePeriods(user?: KpiUser | null): boolean {
+  return canAccessAccountPermissionsPage(user);
 }
 
 export function getSessionEmail(): string | null {

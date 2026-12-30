@@ -25,6 +25,7 @@ import type { KhungCode, KpiUser, LogEntry, UserPermissions } from '../types/kpi
 interface AdminAndAppsScriptViewProps {
   currentUser: KpiUser;
   canManageUsers: boolean;
+  canViewAccounts?: boolean;
   users: KpiUser[];
   logs: LogEntry[];
   onAddUser: (user: KpiUser, plainPassword?: string) => void;
@@ -80,6 +81,7 @@ function summarizePermissions(u: KpiUser): string {
 export function AdminAndAppsScriptView({
   currentUser,
   canManageUsers,
+  canViewAccounts,
   users,
   logs,
   onAddUser,
@@ -92,9 +94,10 @@ export function AdminAndAppsScriptView({
   isSyncing,
   onResetDemoData,
 }: AdminAndAppsScriptViewProps) {
+  const showAccountsTab = canViewAccounts ?? canManageUsers;
   const connected = isGasConnected();
   const [subTab, setSubTab] = useState<'users' | 'script' | 'logs'>(
-    canManageUsers ? 'users' : 'script'
+    showAccountsTab ? 'users' : 'script'
   );
   const [selectedFile, setSelectedFile] = useState<(typeof SCRIPT_FILES)[number]>(SCRIPT_FILES[0]);
   const [fileContents, setFileContents] = useState<Record<string, string>>({});
@@ -151,10 +154,13 @@ export function AdminAndAppsScriptView({
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!canManageUsers && subTab !== 'script') {
+    if (!showAccountsTab && subTab === 'users') {
       setSubTab('script');
     }
-  }, [canManageUsers, subTab]);
+    if (!canManageUsers && subTab === 'logs') {
+      setSubTab(showAccountsTab ? 'users' : 'script');
+    }
+  }, [showAccountsTab, canManageUsers, subTab]);
 
   useEffect(() => {
     if (fileContents[selectedFile.name]) return;
@@ -548,7 +554,7 @@ export function AdminAndAppsScriptView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 p-1">
-          {canManageUsers && (
+          {showAccountsTab && (
             <button
               type="button"
               onClick={() => setSubTab('users')}
@@ -600,9 +606,15 @@ export function AdminAndAppsScriptView({
       </div>
 
       {/* USERS & PERMISSIONS */}
-      {subTab === 'users' && canManageUsers && (
+      {subTab === 'users' && showAccountsTab && (
         <div className="space-y-5">
-          {issuedInfo && (
+          {!canManageUsers && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-xs font-medium text-blue-900">
+              Bạn đang xem danh sách tài khoản và phân quyền ở chế độ chỉ đọc. Chỉ Quản trị viên (Admin) mới có quyền cấp mới, sửa quyền, khóa hoặc xóa tài khoản.
+            </div>
+          )}
+
+          {canManageUsers && issuedInfo && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5">
               <div className="text-sm text-emerald-950">
                 Đã cấp thông tin đăng nhập cho <strong>{issuedInfo.name}</strong> ·{' '}
@@ -621,6 +633,7 @@ export function AdminAndAppsScriptView({
           )}
 
           {/* CARD 1: Cấp tài khoản & phân quyền giáo viên */}
+          {canManageUsers && (
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <h3 className="text-base font-semibold text-slate-900">
               Cấp tài khoản & phân quyền giáo viên
@@ -755,8 +768,10 @@ export function AdminAndAppsScriptView({
               {userError && <p className="text-xs font-medium text-rose-700">{userError}</p>}
             </form>
           </section>
+          )}
 
           {/* CARD 2: Tải lên / khởi tạo hàng loạt bằng email hoặc CSV / TXT */}
+          {canManageUsers && (
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-semibold text-slate-900">
@@ -914,6 +929,7 @@ export function AdminAndAppsScriptView({
               {batchMsg && <span className="text-xs font-medium text-slate-700">{batchMsg}</span>}
             </div>
           </section>
+          )}
 
           {/* CARD 3: Danh sách tài khoản */}
           <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -938,7 +954,9 @@ export function AdminAndAppsScriptView({
                   <th className="px-4 py-2.5 font-medium">Vai trò / Tổ / Khung</th>
                   <th className="px-4 py-2.5 font-medium">Quyền được cấp</th>
                   <th className="px-4 py-2.5 font-medium">Trạng thái</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Thao tác</th>
+                  {canManageUsers && (
+                    <th className="px-4 py-2.5 text-right font-medium">Thao tác</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -986,6 +1004,7 @@ export function AdminAndAppsScriptView({
                           {u.TrangThai === 'ACTIVE' ? 'Hoạt động' : 'Tạm khóa'}
                         </span>
                       </td>
+                      {canManageUsers && (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
@@ -1040,6 +1059,7 @@ export function AdminAndAppsScriptView({
                           )}
                         </div>
                       </td>
+                      )}
                     </tr>
                   );
                 })}
