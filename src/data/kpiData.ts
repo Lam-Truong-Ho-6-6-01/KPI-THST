@@ -434,6 +434,97 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
     ],
   },
   {
+    position_id: 'tong_phu_trach_doi',
+    position_name: 'Tổng phụ trách Đội',
+    max_score: 70,
+    default_coefficient: 0.9,
+    default_score: 63,
+    require_evidence: true,
+    items: [
+      {
+        code: 'Đ.1',
+        title: 'Kế hoạch công tác Đội, Sao',
+        description: 'Xây dựng đầy đủ chương trình công tác Đội, kế hoạch tháng và kế hoạch hoạt động Sao nhi đồng.',
+        max_score: 12,
+        default_coefficient: 0.9,
+        default_score: 10.8,
+        evidence: 'Chương trình công tác Đội; kế hoạch tháng; kế hoạch hoạt động Sao.',
+      },
+      {
+        code: 'Đ.2',
+        title: 'Sinh hoạt dưới cờ, Đội, phong trào',
+        description: 'Tổ chức sinh hoạt dưới cờ, sinh hoạt Đội và các hoạt động phong trào thiết thực, thu hút học sinh.',
+        max_score: 8,
+        default_coefficient: 0.9,
+        default_score: 7.2,
+        evidence: 'Kịch bản; nội dung sinh hoạt; hình ảnh hoạt động; sản phẩm phong trào.',
+      },
+      {
+        code: 'Đ.3',
+        title: 'Kiêm nhiệm, đột xuất',
+        description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm và nhiệm vụ đột xuất do Ban Giám hiệu phân công.',
+        max_score: 5,
+        default_coefficient: 0.9,
+        default_score: 4.5,
+        evidence: 'Văn bản phân công; kết quả công việc; sản phẩm thực tế.',
+      },
+      {
+        code: 'Đ.4',
+        title: 'Hiệu quả giáo dục qua hoạt động Đội',
+        description: 'Nâng cao chất lượng giáo dục đạo đức, kỹ năng cho học sinh qua các hoạt động và phong trào Đội.',
+        max_score: 15,
+        default_coefficient: 0.9,
+        default_score: 13.5,
+        evidence: 'Kết quả hoạt động; sản phẩm học sinh; kết quả phong trào; báo cáo tổng kết.',
+      },
+      {
+        code: 'Đ.5',
+        title: 'Theo dõi thi đua, nề nếp',
+        description: 'Theo dõi, tổng hợp kịp thời, công bằng kết quả thi đua và nề nếp học sinh các lớp.',
+        max_score: 6,
+        default_coefficient: 0.9,
+        default_score: 5.4,
+        evidence: 'Bảng theo dõi thi đua; kết quả xếp loại; dữ liệu nề nếp.',
+      },
+      {
+        code: 'Đ.6',
+        title: 'Phối hợp GVCN, CMHS, Đoàn',
+        description: 'Phối hợp hiệu quả với giáo viên chủ nhiệm, cha mẹ học sinh và tổ chức Đoàn trong công tác giáo dục.',
+        max_score: 6,
+        default_coefficient: 0.9,
+        default_score: 5.4,
+        evidence: 'Kế hoạch phối hợp; biên bản; nội dung hoạt động chung; kết quả phối hợp.',
+      },
+      {
+        code: 'Đ.7',
+        title: 'Bồi dưỡng Ban chỉ huy Liên đội',
+        description: 'Tập huấn, bồi dưỡng kỹ năng điều hành, nghi thức Đội cho Ban chỉ huy Liên đội và Chi đội.',
+        max_score: 4,
+        default_coefficient: 0.9,
+        default_score: 3.6,
+        evidence: 'Kế hoạch bồi dưỡng; tài liệu; danh sách tham gia; kết quả thực hiện.',
+      },
+      {
+        code: 'Đ.8',
+        title: 'Đổi mới hình thức hoạt động',
+        description: 'Áp dụng mô hình mới, sáng tạo và đẩy mạnh truyền thông trong tổ chức hoạt động Đội.',
+        max_score: 4,
+        default_coefficient: 0.9,
+        default_score: 3.6,
+        evidence: 'Mô hình mới; sản phẩm truyền thông; hình ảnh; nội dung hoạt động đổi mới.',
+      },
+      {
+        code: 'Đ.9',
+        title: 'Hồ sơ, báo cáo đúng hạn',
+        description: 'Cập nhật đầy đủ hồ sơ công tác Đội và nộp báo cáo định kỳ, đột xuất đúng thời hạn quy định.',
+        max_score: 10,
+        default_coefficient: 0.9,
+        default_score: 9.0,
+        evidence: 'Hồ sơ công tác Đội; báo cáo định kỳ; dữ liệu và hồ sơ nộp đúng hạn.',
+      },
+    ],
+  },
+  {
     position_id: 'ke_toan_tai_vu',
     position_name: 'Kế toán – Tài vụ',
     max_score: 70,
@@ -981,10 +1072,12 @@ export function resolvePositionId(khung?: KhungCode | string | null, vaiTro?: st
   const upper = raw.toUpperCase();
   if (upper === 'A') return 'hieu_truong';
   if (upper === 'B') return 'pho_hieu_truong';
+  if (upper === 'Đ') return 'tong_phu_trach_doi';
   if (upper === 'G') return 'van_thu_hanh_chinh';
   const r = String(vaiTro || '').toUpperCase();
   if (r.includes('PHÓ HIỆU TRƯỞNG') || r.includes('PHO_HIEU_TRUONG') || r.includes('PHT')) return 'pho_hieu_truong';
   if (r.includes('HIỆU TRƯỞNG') || r.includes('HIEU_TRUONG')) return 'hieu_truong';
+  if (r.includes('TỔNG PHỤ TRÁCH') || r.includes('TONG PHU TRACH') || r.includes('TPT')) return 'tong_phu_trach_doi';
   if (r.includes('KẾ TOÁN') || r.includes('KE TOAN') || r.includes('TÀI VỤ')) return 'ke_toan_tai_vu';
   if (r.includes('Y TẾ') || r.includes('Y TE')) return 'y_te_hoc_duong';
   if (r.includes('THƯ VIỆN') || r.includes('THIẾT BỊ')) return 'thu_vien_thiet_bi';
@@ -1073,7 +1166,7 @@ export const INITIAL_USERS: KpiUser[] = [
     Email: 'vanthu.thsoctrang@cantho.edu.vn',
     HoTen: 'Võ Thị Mỹ Duyên',
     VaiTro: 'Văn thư – Hành chính',
-    ToNhom: 'Tổ chuyên môn khối 1',
+    ToNhom: 'Tổ Văn phòng',
     Khung: 'van_thu_hanh_chinh',
     TrangThai: 'ACTIVE',
   },

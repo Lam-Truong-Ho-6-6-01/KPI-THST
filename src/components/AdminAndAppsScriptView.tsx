@@ -73,6 +73,7 @@ const TEAM_OPTIONS = [
   'Tổ Âm nhạc',
   'Tổ Giáo dục thể chất',
   'Tổ Mỹ thuật',
+  'Tổ Văn phòng',
 ];
 
 function summarizePermissions(u: KpiUser): string {
@@ -235,6 +236,9 @@ export function AdminAndAppsScriptView({
       return 'pho_hieu_truong';
     }
     if (r.includes('HIỆU TRƯỞNG') || r.includes('HIEU_TRUONG')) return 'hieu_truong';
+    if (r.includes('TỔNG PHỤ TRÁCH') || r.includes('TONG PHU TRACH') || r.includes('TPT')) {
+      return 'tong_phu_trach_doi';
+    }
     if (r.includes('KẾ TOÁN') || r.includes('TÀI VỤ')) return 'ke_toan_tai_vu';
     if (r.includes('Y TẾ')) return 'y_te_hoc_duong';
     if (r.includes('THƯ VIỆN') || r.includes('THIẾT BỊ')) return 'thu_vien_thiet_bi';
@@ -420,7 +424,7 @@ export function AdminAndAppsScriptView({
       'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng,Ban giám hiệu,hieu_truong,Kpi@2026',
       'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng,Ban giám hiệu,pho_hieu_truong,',
       'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,',
-      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ chuyên môn khối 1,van_thu_hanh_chinh,',
+      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ Văn phòng,van_thu_hanh_chinh,',
     ].join('\n');
     const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

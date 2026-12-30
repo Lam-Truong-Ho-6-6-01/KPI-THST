@@ -2,6 +2,7 @@ export type PositionId =
   | 'hieu_truong'
   | 'pho_hieu_truong'
   | 'giao_vien_tieu_hoc'
+  | 'tong_phu_trach_doi'
   | 'ke_toan_tai_vu'
   | 'van_thu_hanh_chinh'
   | 'y_te_hoc_duong'

@@ -200,6 +200,7 @@
             <option>Hiệu trưởng</option>
             <option>Phó Hiệu trưởng</option>
             <option selected>Giáo viên Tiểu học</option>
+            <option>Tổng phụ trách Đội</option>
             <option>Kế toán – Tài vụ</option>
             <option>Văn thư – Hành chính</option>
             <option>Y tế học đường</option>
@@ -224,6 +225,7 @@
             <option>Tổ Âm nhạc</option>
             <option>Tổ Giáo dục thể chất</option>
             <option>Tổ Mỹ thuật</option>
+            <option>Tổ Văn phòng</option>
           </select>
         </label>
         <label style="flex:1 1 160px">Mật khẩu tạm<input type="text" id="admPass" placeholder="Tối thiểu 6 ký tự"></label>
@@ -612,6 +614,7 @@ function syncAdminRoleDefaults() {
   let k = 'giao_vien_tieu_hoc';
   if (isPHT) k = 'pho_hieu_truong';
   else if (r.includes('HIỆU TRƯỞNG')) k = 'hieu_truong';
+  else if (r.includes('TỔNG PHỤ TRÁCH') || r.includes('TPT')) k = 'tong_phu_trach_doi';
   else if (r.includes('KẾ TOÁN') || r.includes('TÀI VỤ')) k = 'ke_toan_tai_vu';
   else if (r.includes('Y TẾ')) k = 'y_te_hoc_duong';
   else if (r.includes('THƯ VIỆN') || r.includes('THIẾT BỊ')) k = 'thu_vien_thiet_bi';
