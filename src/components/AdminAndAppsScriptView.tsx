@@ -6,9 +6,12 @@ import {
   KeyRound,
   Pencil,
   RotateCcw,
+  Search,
   Trash2,
   Upload,
+  UserMinus,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -101,7 +104,7 @@ export function AdminAndAppsScriptView({
 }: AdminAndAppsScriptViewProps) {
   const showAccountsTab = canViewAccounts ?? canManageUsers;
   const connected = isGasConnected();
-  const [subTab, setSubTab] = useState<'users' | 'script' | 'logs'>(
+  const [subTab, setSubTab] = useState<'users' | 'leads' | 'script' | 'logs'>(
     showAccountsTab ? 'users' : 'script'
   );
   const [selectedFile, setSelectedFile] = useState<(typeof SCRIPT_FILES)[number]>(SCRIPT_FILES[0]);
@@ -158,8 +161,13 @@ export function AdminAndAppsScriptView({
   // Confirm delete
   const [confirmDeleteEmail, setConfirmDeleteEmail] = useState<string | null>(null);
 
+  // Team lead permissions state
+  const [leadSearch, setLeadSearch] = useState('');
+  const [selectedLeadByTeam, setSelectedLeadByTeam] = useState<Record<string, string>>({});
+  const [leadFeedback, setLeadFeedback] = useState('');
+
   useEffect(() => {
-    if (!showAccountsTab && subTab === 'users') {
+    if (!showAccountsTab && (subTab === 'users' || subTab === 'leads')) {
       setSubTab('script');
     }
     if (!canManageUsers && subTab === 'logs') {
@@ -573,22 +581,129 @@ export function AdminAndAppsScriptView({
     }
   };
 
+  const isSchoolWideAccount = (u: KpiUser): boolean => {
+    const p = resolvePermissions(u);
+    if (p.isAdmin || p.canManageUsers || p.canApprove) return true;
+    const r = String(u.VaiTro || '').toUpperCase();
+    return (
+      r.includes('HIỆU TRƯỞNG') ||
+      r.includes('HIEU_TRUONG') ||
+      r.includes('PHÓ HIỆU TRƯỞNG') ||
+      r.includes('PHO_HIEU_TRUONG') ||
+      r.includes('PHT')
+    );
+  };
+
+  const operationalTeams = (() => {
+    const base = TEAM_OPTIONS.filter((t) => t !== 'Ban giám hiệu' && t !== 'Ban quản trị');
+    const seen = new Set(base.map((t) => t.toLowerCase()));
+    const extra: string[] = [];
+    users.forEach((u) => {
+      const t = String(u.ToNhom || '').trim();
+      const key = t.toLowerCase();
+      if (t && key !== 'ban giám hiệu' && key !== 'ban quản trị' && !seen.has(key)) {
+        seen.add(key);
+        extra.push(t);
+      }
+    });
+    return [...base, ...extra];
+  })();
+
+  const teamLeadEntries = operationalTeams.map((team) => {
+    const teamKey = team.toLowerCase();
+    const members = users.filter(
+      (u) => u.TrangThai === 'ACTIVE' && String(u.ToNhom || '').trim().toLowerCase() === teamKey
+    );
+    const leads = members.filter(
+      (u) => resolvePermissions(u).canReview && !isSchoolWideAccount(u)
+    );
+    const inTeamCandidates = members.filter(
+      (u) => !isSchoolWideAccount(u) && !resolvePermissions(u).canReview
+    );
+    const otherTeamCandidates = users.filter(
+      (u) =>
+        u.TrangThai === 'ACTIVE' &&
+        !isSchoolWideAccount(u) &&
+        String(u.ToNhom || '').trim().toLowerCase() !== teamKey
+    );
+    return { team, members, leads, inTeamCandidates, otherTeamCandidates };
+  });
+
+  const assignedTeamCount = teamLeadEntries.filter((e) => e.leads.length > 0).length;
+  const filteredTeamEntries = teamLeadEntries.filter((e) => {
+    const q = leadSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      e.team.toLowerCase().includes(q) ||
+      e.members.some(
+        (m) => m.HoTen.toLowerCase().includes(q) || m.Email.toLowerCase().includes(q)
+      )
+    );
+  });
+
+  const handleAssignLead = (teamName: string) => {
+    const targetEmail = selectedLeadByTeam[teamName];
+    if (!targetEmail) return;
+    const targetUser = users.find((u) => u.Email.toLowerCase() === targetEmail.toLowerCase());
+    if (!targetUser) return;
+    const curPerms = resolvePermissions(targetUser);
+    onUpdateUser(targetUser.Email, {
+      ToNhom: teamName,
+      Permissions: {
+        canReview: true,
+        canApprove: curPerms.canApprove,
+        canManageUsers: curPerms.canManageUsers,
+      },
+    });
+    setSelectedLeadByTeam((prev) => ({ ...prev, [teamName]: '' }));
+    setLeadFeedback(
+      `Đã phân quyền Tổ trưởng "${teamName}" cho ${targetUser.HoTen} (${targetUser.Email}).`
+    );
+    window.setTimeout(() => setLeadFeedback(''), 4000);
+  };
+
+  const handleRemoveLead = (targetUser: KpiUser, teamName: string) => {
+    const curPerms = resolvePermissions(targetUser);
+    onUpdateUser(targetUser.Email, {
+      Permissions: {
+        canReview: false,
+        canApprove: curPerms.canApprove,
+        canManageUsers: curPerms.canManageUsers,
+      },
+    });
+    setLeadFeedback(`Đã gỡ quyền Tổ trưởng "${teamName}" của ${targetUser.HoTen}.`);
+    window.setTimeout(() => setLeadFeedback(''), 4000);
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1">
           {showAccountsTab && (
-            <button
-              type="button"
-              onClick={() => setSubTab('users')}
-              className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                subTab === 'users'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tài khoản & Phân quyền ({users.length})
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setSubTab('users')}
+                className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  subTab === 'users'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Tài khoản & Phân quyền ({users.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('leads')}
+                className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  subTab === 'leads'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Phân quyền Tổ trưởng ({assignedTeamCount}/{operationalTeams.length})
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -1064,6 +1179,178 @@ export function AdminAndAppsScriptView({
               </tbody>
             </table>
           </section>
+        </div>
+      )}
+
+      {/* TEAM LEAD PERMISSIONS TAB */}
+      {subTab === 'leads' && showAccountsTab && (
+        <div className="space-y-4">
+          {!canManageUsers && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-xs font-medium text-blue-900">
+              Bạn đang xem danh sách Tổ trưởng các tổ/nhóm ở chế độ chỉ đọc. Chỉ Quản trị viên (Admin) mới có quyền phân công hoặc gỡ quyền Tổ trưởng.
+            </div>
+          )}
+
+          {leadFeedback && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
+              {leadFeedback}
+            </div>
+          )}
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                  <Users className="h-4.5 w-4.5 text-blue-700" />
+                  Phân quyền Tổ trưởng theo từng Tổ / Nhóm
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Người được gán làm Tổ trưởng sẽ có quyền <strong>Xác nhận phiếu</strong> của toàn bộ thành viên trong tổ/nhóm đó. Hiệu trưởng, Phó Hiệu trưởng và Admin mặc định xác nhận được toàn trường.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-slate-700">
+                  Đã phân công: {assignedTeamCount}/{operationalTeams.length} tổ
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRefreshUsers?.()}
+                  disabled={Boolean(isSyncing)}
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Đang tải...' : 'Tải lại'}
+                </button>
+              </div>
+            </div>
+
+            <div className="relative mt-4 max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={leadSearch}
+                onChange={(e) => setLeadSearch(e.target.value)}
+                placeholder="Tìm tên tổ, họ tên hoặc email..."
+                className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            {filteredTeamEntries.map(
+              ({ team, members, leads, inTeamCandidates, otherTeamCandidates }) => {
+                const selectedEmail = selectedLeadByTeam[team] || '';
+                const hasLead = leads.length > 0;
+                return (
+                  <div
+                    key={team}
+                    className={`flex flex-col justify-between rounded-xl border bg-white p-4 ${
+                      hasLead ? 'border-slate-200' : 'border-amber-200/90'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div>
+                          <h4 className="text-sm font-semibold text-slate-900">{team}</h4>
+                          <p className="text-xs text-slate-500">
+                            {members.length} thành viên đang hoạt động
+                          </p>
+                        </div>
+                        <span
+                          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                            hasLead
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          {hasLead ? `${leads.length} Tổ trưởng` : 'Chưa phân công'}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 space-y-2">
+                        {leads.length === 0 ? (
+                          <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-500">
+                            Chưa có Tổ trưởng phụ trách xác nhận phiếu cho tổ này.
+                          </p>
+                        ) : (
+                          leads.map((lead) => (
+                            <div
+                              key={lead.Email}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/50 px-3 py-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="truncate text-xs font-semibold text-slate-900">
+                                  {lead.HoTen}
+                                </div>
+                                <div className="truncate font-mono text-[11px] text-slate-500">
+                                  {lead.Email}
+                                </div>
+                              </div>
+                              {canManageUsers && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveLead(lead, team)}
+                                  className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-700 hover:border-rose-300 hover:text-rose-700"
+                                  title="Gỡ quyền Tổ trưởng"
+                                >
+                                  <UserMinus className="h-3.5 w-3.5" />
+                                  Gỡ quyền
+                                </button>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    {canManageUsers && (
+                      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+                        <select
+                          value={selectedEmail}
+                          onChange={(e) =>
+                            setSelectedLeadByTeam((prev) => ({
+                              ...prev,
+                              [team]: e.target.value,
+                            }))
+                          }
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900"
+                        >
+                          <option value="">Chọn người làm Tổ trưởng...</option>
+                          {inTeamCandidates.length > 0 && (
+                            <optgroup label="Thành viên trong tổ">
+                              {inTeamCandidates.map((u) => (
+                                <option key={u.Email} value={u.Email}>
+                                  {u.HoTen} ({u.Email})
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {otherTeamCandidates.length > 0 && (
+                            <optgroup label="Chuyển từ tổ khác sang">
+                              {otherTeamCandidates.map((u) => (
+                                <option key={u.Email} value={u.Email}>
+                                  {u.HoTen} — {u.ToNhom}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleAssignLead(team)}
+                          disabled={!selectedEmail}
+                          className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-45"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          Gán Tổ trưởng
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+            )}
+          </div>
         </div>
       )}
 
