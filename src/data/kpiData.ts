@@ -1073,7 +1073,7 @@ export const INITIAL_USERS: KpiUser[] = [
     Email: 'vanthu.thsoctrang@cantho.edu.vn',
     HoTen: 'Võ Thị Mỹ Duyên',
     VaiTro: 'Văn thư – Hành chính',
-    ToNhom: 'Tổ Văn phòng - Đoàn thể',
+    ToNhom: 'Tổ chuyên môn khối 1',
     Khung: 'van_thu_hanh_chinh',
     TrangThai: 'ACTIVE',
   },

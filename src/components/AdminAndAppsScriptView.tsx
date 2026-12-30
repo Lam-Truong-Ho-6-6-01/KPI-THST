@@ -72,9 +72,7 @@ const TEAM_OPTIONS = [
   'Tổ Tin học',
   'Tổ Âm nhạc',
   'Tổ Giáo dục thể chất',
-  'Tổ Ngoại ngữ',
   'Tổ Mỹ thuật',
-  'Tổ Văn phòng - Đoàn thể',
 ];
 
 function summarizePermissions(u: KpiUser): string {
@@ -422,7 +420,7 @@ export function AdminAndAppsScriptView({
       'hieutruong.thsoctrang@cantho.edu.vn,Nguyễn Văn Minh,Hiệu trưởng,Ban giám hiệu,hieu_truong,Kpi@2026',
       'phohieutruong.thsoctrang@cantho.edu.vn,Nguyễn Thị Kim Anh,Phó Hiệu trưởng,Ban giám hiệu,pho_hieu_truong,',
       'nguyenvana.thsoctrang@cantho.edu.vn,Nguyễn Văn A,Giáo viên Tiểu học,Tổ chuyên môn khối 1,giao_vien_tieu_hoc,',
-      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ Văn phòng - Đoàn thể,van_thu_hanh_chinh,',
+      'lethic.thsoctrang@cantho.edu.vn,Lê Thị C,Văn thư – Hành chính,Tổ chuyên môn khối 1,van_thu_hanh_chinh,',
     ].join('\n');
     const blob = new Blob(['\ufeff', sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -599,13 +597,21 @@ export function AdminAndAppsScriptView({
   };
 
   const operationalTeams = (() => {
-    const base = TEAM_OPTIONS.filter((t) => t !== 'Ban giám hiệu' && t !== 'Ban quản trị');
+    const excluded = new Set([
+      'ban giám hiệu',
+      'ban quản trị',
+      'tổ ngoại ngữ',
+      'tổ văn phòng - đoàn thể',
+      'tổ văn phòng – đoàn thể',
+      'tổ bộ môn',
+    ]);
+    const base = TEAM_OPTIONS.filter((t) => !excluded.has(t.toLowerCase()));
     const seen = new Set(base.map((t) => t.toLowerCase()));
     const extra: string[] = [];
     users.forEach((u) => {
       const t = String(u.ToNhom || '').trim();
       const key = t.toLowerCase();
-      if (t && key !== 'ban giám hiệu' && key !== 'ban quản trị' && !seen.has(key)) {
+      if (t && !excluded.has(key) && !seen.has(key)) {
         seen.add(key);
         extra.push(t);
       }
