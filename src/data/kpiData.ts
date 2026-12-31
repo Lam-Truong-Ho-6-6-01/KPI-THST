@@ -1206,7 +1206,7 @@ export const TEAM_LEAD_CRITERION = {
   code: '4.10',
   title: 'Công tác Tổ trưởng chuyên môn',
   description:
-    'Chỉ dành cho Tổ trưởng chuyên môn (không bắt buộc). Thành viên không phải Tổ trưởng sẽ không được cộng 3đ này (điểm tối đa là 97đ); Tổ trưởng được cộng 3đ (tối đa 100đ).',
+    'Chỉ dành cho Tổ trưởng chuyên môn (không bắt buộc). Nếu không chọn, các tiêu chí đang áp dụng được quy đổi đủ 70 điểm Phần II (tổng tối đa 100 điểm).',
   max_score: 3,
   default_coefficient: 0.85,
   default_score: 2.55,

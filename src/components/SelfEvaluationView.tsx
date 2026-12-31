@@ -890,7 +890,7 @@ export function SelfEvaluationView({
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
                     {task.is_team_lead_bonus
-                      ? 'Là Tổ trưởng chuyên môn (+3đ · không chọn tối đa 97đ)'
+                      ? 'Là Tổ trưởng chuyên môn (tối đa 3đ · không chọn vẫn quy đổi đủ 100đ)'
                       : 'Có phát sinh'}
                   </label>
 

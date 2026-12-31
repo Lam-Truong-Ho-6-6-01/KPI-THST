@@ -220,11 +220,7 @@ export function computeEvaluation(
   workDays: number,
   totalWorkDays: number
 ) {
-  const teamLeadItem = items.find((i) => i.section === 'II' && i.isTeamLeadBonus);
-  const targetMaxII =
-    teamLeadItem && !teamLeadItem.active
-      ? Math.max(0, SCORING_CONFIG.specificMaxScore - Number(teamLeadItem.maxPoints || 0))
-      : SCORING_CONFIG.specificMaxScore;
+  const targetMaxII = SCORING_CONFIG.specificMaxScore;
   const targetMaxTotal = round1(SCORING_CONFIG.commonMaxScore + targetMaxII);
 
   const activeSumII = items

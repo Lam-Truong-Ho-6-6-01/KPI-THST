@@ -389,13 +389,7 @@ export default function App() {
       const commonMax = new Map(COMMON_CRITERIA.map((c) => [c.MaTieuChi, c.DiemToiDa]));
       const posGroup = getPositionGroup(payload.positionId, currentUser.VaiTro);
       const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
-      const teamLeadScoreRec = teamLeadDef
-        ? payload.scoreRecords.find((r) => r.Phan === 'II' && r.MaTieuChi === teamLeadDef.code)
-        : undefined;
-      const targetMaxII =
-        teamLeadDef && !teamLeadScoreRec?.CoPhatSinh
-          ? Math.max(0, 70 - teamLeadDef.max_score)
-          : 70;
+      const targetMaxII = 70;
       const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
       const taskReqEv = new Map(
         posGroup.items.map((t) => [t.code, t.require_evidence !== false])
