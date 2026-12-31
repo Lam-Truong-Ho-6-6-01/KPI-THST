@@ -987,8 +987,13 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Đang khởi tạo hệ thống...
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-sm text-slate-600"
+      >
+        <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-700" />
+        <span className="font-medium text-slate-700">Đang khởi tạo hệ thống...</span>
       </div>
     );
   }
@@ -1253,7 +1258,17 @@ export default function App() {
             </div>
           )}
           {connected && apiBusy && (
-            <div className="mb-4 text-xs text-slate-500">Đang đồng bộ dữ liệu Google Sheets...</div>
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-4 inline-flex items-center gap-2 text-xs text-slate-600"
+            >
+              <span
+                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-100 border-t-blue-700"
+                aria-hidden="true"
+              />
+              Đang đồng bộ dữ liệu Google Sheets...
+            </div>
           )}
           {tab === 'self' && (
             <SelfEvaluationView

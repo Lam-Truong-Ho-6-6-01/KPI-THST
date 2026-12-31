@@ -72,7 +72,20 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7">
+      <div className="relative w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white p-7">
+        {submitting && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white/85 backdrop-blur-[2px]"
+          >
+            <div className="h-11 w-11 animate-spin rounded-full border-[3.5px] border-blue-100 border-t-blue-700" />
+            <div className="text-center">
+              <div className="text-sm font-semibold text-slate-900">Đang đăng nhập...</div>
+              <div className="mt-0.5 text-xs text-slate-500">Vui lòng chờ giây lát</div>
+            </div>
+          </div>
+        )}
         <div className="mb-6 flex flex-col items-center text-center">
           <img
             src={`${import.meta.env.BASE_URL}school-logo.png`}
@@ -91,13 +104,14 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
             <input
               type="email"
               autoComplete="username"
+              disabled={submitting}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
                 if (error) setError('');
               }}
               placeholder="ten.thsoctrang@cantho.edu.vn"
-              className="h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-50"
             />
           </label>
 
@@ -107,18 +121,20 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
               <input
                 type={showPass ? 'text' : 'password'}
                 autoComplete="current-password"
+                disabled={submitting}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   if (error) setError('');
                 }}
                 placeholder="Nhập mật khẩu được cấp"
-                className="h-10 w-full rounded-lg border border-slate-300 pl-3 pr-10 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-slate-300 pl-3 pr-10 text-sm text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-50"
               />
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setShowPass((s) => !s)}
-                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 disabled:opacity-50"
                 aria-label={showPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -135,10 +151,17 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-60"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-75"
           >
-            <LogIn className="h-4 w-4" />
-            {submitting ? 'Đang kiểm tra...' : 'Đăng nhập'}
+            {submitting ? (
+              <span
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
+                aria-hidden="true"
+              />
+            ) : (
+              <LogIn className="h-4 w-4" />
+            )}
+            {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
 
