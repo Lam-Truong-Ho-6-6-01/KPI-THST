@@ -195,6 +195,7 @@ function setupKpiSchool() {
     ['3.2', 'Chịu trách nhiệm, khắc phục sai sót', 2, 'Chủ động nhận trách nhiệm, khắc phục hạn chế'],
     ['3.3', 'Chủ động nhận việc mới, khó', 1, 'Chủ động nhận nhiệm vụ mới, khó']
   ];
+  commonSh.getRange(2, 1, commonRows.length, 1).setNumberFormat('@');
   commonSh.getRange(2, 1, commonRows.length, commonRows[0].length).setValues(commonRows);
 
   const tasksSh = ss.getSheetByName(CFG.SHEETS.TASKS);
@@ -266,7 +267,13 @@ function setupKpiSchool() {
     ['G.6','G','G.6','Cải tiến quy trình, CNTT','Sản phẩm số hóa; biểu mẫu cải tiến; công cụ quản lý',4,'MC','ACTIVE'],
     ['G.7','G','G.7','Đúng hạn công việc, báo cáo','Sổ tiến độ; lịch sử xử lý; báo cáo đúng hạn',10,'KPI','ACTIVE']
   ];
+  tasksSh.getRange(2, 1, taskRows.length, 1).setNumberFormat('@');
+  tasksSh.getRange(2, 3, taskRows.length, 1).setNumberFormat('@');
   tasksSh.getRange(2, 1, taskRows.length, taskRows[0].length).setValues(taskRows);
+  const scoresInitSh = ss.getSheetByName(CFG.SHEETS.SCORES);
+  if (scoresInitSh && scoresInitSh.getMaxRows() >= 2) {
+    scoresInitSh.getRange(2, 5, scoresInitSh.getMaxRows() - 1, 1).setNumberFormat('@');
+  }
 
   logAction_('SYSTEM', 'SETUP', '', 'Cập nhật cấu trúc Users (có Salt/MatKhauHash/phân quyền chi tiết)');
   return 'Đã cập nhật cấu trúc hoàn chỉnh thành công.';
@@ -1315,7 +1322,7 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
       const completed = Number(it.completed || 0);
       const rateVal = assigned > 0 ? round2_((completed / assigned) * 100) : '';
       rowsToSave.push([
-        now, email, periodStr, it.section, it.code, active,
+        now, email, periodStr, it.section, normalizeCriterionCode_(it.code), active,
         assigned, completed, rateVal,
         round2_(baseCoef), '', 0, 0, round2_(finalCoef),
         String(it.evidence || '').trim(), '',
@@ -1395,6 +1402,7 @@ function replaceScoresForUserPeriod_(sh, email, period, rowsToSave) {
   const lastRow = sh.getLastRow();
   if (lastRow < 2) {
     if (incoming.length > 0) {
+      sh.getRange(2, 5, incoming.length, 1).setNumberFormat('@');
       sh.getRange(2, 1, incoming.length, incoming[0].length).setValues(incoming);
     }
     return;
@@ -1409,17 +1417,19 @@ function replaceScoresForUserPeriod_(sh, email, period, rowsToSave) {
       String(row[2] || '').trim() === targetPeriod;
     const hasAnyData = row.some(function(v) { return v !== ''; });
     if (!isTarget && hasAnyData) {
+      if (row.length >= 5) row[4] = normalizeCriterionCode_(row[4]);
       kept.push(row);
     }
   }
   const normalizedIncoming = incoming.map(function(r) {
-    if (r.length === numCols) return r;
-    const copy = r.slice(0, numCols);
+    const copy = r.length === numCols ? r.slice() : r.slice(0, numCols);
     while (copy.length < numCols) copy.push('');
+    if (copy.length >= 5) copy[4] = normalizeCriterionCode_(copy[4]);
     return copy;
   });
   const nextData = kept.concat(normalizedIncoming);
   if (nextData.length > 0) {
+    sh.getRange(2, 5, nextData.length, 1).setNumberFormat('@');
     sh.getRange(2, 1, nextData.length, numCols).setValues(nextData);
   }
   if (existing.length > nextData.length) {
@@ -1503,6 +1513,31 @@ function findUserRaw_(email) {
   if (!sh || sh.getLastRow() < 2) return null;
   return readObjects_(sh).find(x => String(x.Email || '').trim().toLowerCase() === email) || null;
 }
+function normalizeCriterionCode_(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    const tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh';
+    const d = Number(Utilities.formatDate(v, tz, 'd'));
+    const m = Number(Utilities.formatDate(v, tz, 'M'));
+    return d + '.' + m;
+  }
+  const s = String(v).trim().replace(/^'+/, '');
+  if (!s) return '';
+  const dmyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/.exec(s);
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) return day + '.' + month;
+  }
+  const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(s);
+  if (isoMatch) {
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) return day + '.' + month;
+  }
+  if (/^\d+,\d+$/.test(s)) return s.replace(',', '.');
+  return s;
+}
 function serializeCell_(v) {
   if (v instanceof Date) {
     return Utilities.formatDate(v, Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
@@ -1515,7 +1550,9 @@ function readObjects_(sh) {
   const headers = values.shift().map(String);
   return values.filter(r => r.some(v => v !== '')).map(r => {
     const o = {};
-    headers.forEach((h, i) => { o[h] = serializeCell_(r[i]); });
+    headers.forEach((h, i) => {
+      o[h] = h === 'MaTieuChi' ? normalizeCriterionCode_(r[i]) : serializeCell_(r[i]);
+    });
     return o;
   });
 }

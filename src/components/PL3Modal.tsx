@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
-import { fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
-import { downloadPL3Word, getCriterionMeta } from '../lib/pl3Export';
+import { compareCriterionCode, fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
+import { downloadPL3Word, formatRolePosition, getCriterionMeta } from '../lib/pl3Export';
 import { ORG_INFO, getPositionGroup } from '../data/kpiData';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
@@ -32,13 +32,23 @@ export function PL3Modal({
     setMsg('');
   }, [submission?.Email, submission?.MaKy, submission?.PhanIV_GiaiTrinh, submission?.PhanIV_KienNghi]);
 
-  const p1 = scores.filter((x) => x.Phan === 'I');
-  const p2 = scores.filter((x) => x.Phan === 'II');
+  const p1 = [...scores.filter((x) => x.Phan === 'I')].sort((a, b) =>
+    compareCriterionCode(a.MaTieuChi, b.MaTieuChi)
+  );
+  const p2 = [...scores.filter((x) => x.Phan === 'II')].sort((a, b) =>
+    compareCriterionCode(a.MaTieuChi, b.MaTieuChi)
+  );
   const posGroup = getPositionGroup(user.Khung, user.VaiTro);
   const posLabel = posGroup.position_name;
+  const roleDisplay = formatRolePosition(user.VaiTro, posLabel);
   const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
   const hasActiveTeamLead = Boolean(
-    teamLeadDef && p2.some((r) => r.MaTieuChi === teamLeadDef.code && r.CoPhatSinh)
+    teamLeadDef &&
+      p2.some(
+        (r) =>
+          getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro).code === teamLeadDef.code &&
+          r.CoPhatSinh
+      )
   );
   const maxII = teamLeadDef && !hasActiveTeamLead ? 70 - teamLeadDef.max_score : 70;
   const maxTotal = 30 + maxII;
@@ -196,9 +206,7 @@ export function PL3Modal({
 
           <p className="my-1">
             Họ và tên: <strong>{user.HoTen}</strong> &nbsp;&nbsp;&nbsp; Chức danh/VTVL:{' '}
-            <strong>
-              {user.VaiTro} ({posLabel})
-            </strong>
+            <strong>{roleDisplay}</strong>
           </p>
           <p className="mb-3 mt-1">
             Đơn vị/Tổ: <strong>{user.ToNhom}</strong> &nbsp;&nbsp;&nbsp; Ngày công:{' '}
@@ -228,11 +236,11 @@ export function PL3Modal({
                   </td>
                 </tr>
               ) : (
-                p1.map((r) => {
+                p1.map((r, idx) => {
                   const meta = getCriterionMeta('I', r.MaTieuChi, user.Khung, user.VaiTro);
                   return (
-                    <tr key={r.MaTieuChi}>
-                      <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
+                    <tr key={`${meta.code}-${idx}`}>
+                      <td className="border border-black px-2 py-1 text-center">{meta.code}</td>
                       <td className="border border-black px-2 py-1">{meta.title}</td>
                       <td className="border border-black px-2 py-1 text-center">
                         {fmtNum(meta.maxPoints, 0)}
@@ -279,12 +287,12 @@ export function PL3Modal({
                   </td>
                 </tr>
               ) : (
-                p2.map((r) => {
+                p2.map((r, idx) => {
                   const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
                   const displayMax = meta.maxPoints;
                   return (
-                    <tr key={r.MaTieuChi}>
-                      <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
+                    <tr key={`${meta.code}-${idx}`}>
+                      <td className="border border-black px-2 py-1 text-center">{meta.code}</td>
                       <td className="border border-black px-2 py-1">
                         {meta.title}
                         {r.SoDuocGiao > 0 && (

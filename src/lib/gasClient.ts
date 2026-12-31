@@ -1,4 +1,5 @@
 import { getDefaultPermissionsForRole } from './auth';
+import { normalizeCriterionCode } from './kpiEngine';
 import type {
   BonusType,
   KhungCode,
@@ -142,7 +143,7 @@ export function mapGasScore(raw: any): ScoreRecord {
     Email: String(raw?.Email || '').trim().toLowerCase(),
     MaKy: String(raw?.MaKy || '').trim(),
     Phan: String(raw?.Phan || 'II').toUpperCase() === 'I' ? 'I' : 'II',
-    MaTieuChi: String(raw?.MaTieuChi || '').trim(),
+    MaTieuChi: normalizeCriterionCode(raw?.MaTieuChi),
     CoPhatSinh: toBoolOrNull(raw?.CoPhatSinh) === true,
     SoDuocGiao: Number(raw?.SoDuocGiao || 0),
     SoHoanThanh: Number(raw?.SoHoanThanh || 0),

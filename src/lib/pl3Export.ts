@@ -1,6 +1,11 @@
 import { COMMON_CRITERIA, ORG_INFO, getPositionGroup } from '../data/kpiData';
 import type { KhungCode, KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
-import { fmtNum, formatPeriodLabel } from './kpiEngine';
+import {
+  compareCriterionCode,
+  fmtNum,
+  formatPeriodLabel,
+  normalizeCriterionCode,
+} from './kpiEngine';
 
 function escHtml(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (m) => {
@@ -19,31 +24,62 @@ function escHtml(s: unknown): string {
   });
 }
 
+function getSwappedDateCode(raw: string): string | null {
+  const s = String(raw || '').trim().replace(/^'+/, '');
+  const dmyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/.exec(s);
+  if (dmyMatch) return `${Number(dmyMatch[2])}.${Number(dmyMatch[1])}`;
+  const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(s);
+  if (isoMatch) return `${Number(isoMatch[2])}.${Number(isoMatch[3])}`;
+  return null;
+}
+
+export function formatRolePosition(vaiTro?: string, posLabel?: string): string {
+  const r = String(vaiTro || '').trim();
+  const p = String(posLabel || '').trim();
+  if (!r) return p;
+  if (!p || r.toLowerCase() === p.toLowerCase()) return r;
+  return `${r} (${p})`;
+}
+
 export function getCriterionMeta(
   section: 'I' | 'II',
   code: string,
   positionOrKhung?: KhungCode | string | null,
   vaiTro?: string | null
 ) {
+  const normalizedCode = normalizeCriterionCode(code);
+  const swappedCode = getSwappedDateCode(code);
+
   if (section === 'I') {
-    const found = COMMON_CRITERIA.find((c) => c.MaTieuChi === code);
+    let found = COMMON_CRITERIA.find((c) => c.MaTieuChi === normalizedCode);
+    if (!found && swappedCode) {
+      found = COMMON_CRITERIA.find((c) => c.MaTieuChi === swappedCode);
+    }
+    const resolvedCode = found ? found.MaTieuChi : normalizedCode || code;
     return {
-      title: found ? found.TenTieuChi : code,
+      code: resolvedCode,
+      title: found ? found.TenTieuChi : resolvedCode,
       maxPoints: found ? found.DiemToiDa : 0,
       requireEvidence: false,
       isTeamLeadBonus: false,
     };
   }
+
   const posGroup = getPositionGroup(positionOrKhung, vaiTro);
-  let found = posGroup.items.find((t) => t.code === code);
+  let found = posGroup.items.find((t) => t.code === normalizedCode);
+  if (!found && swappedCode) {
+    found = posGroup.items.find((t) => t.code === swappedCode);
+  }
   if (!found) {
-    const legacyMatch = /^(?:A|B|Đ|KT)\.(\d+)$/.exec(code);
+    const legacyMatch = /^(?:A|B|Đ|KT)\.(\d+)$/.exec(normalizedCode);
     if (legacyMatch) {
       found = posGroup.items.find((t) => t.code === `4.${legacyMatch[1]}`);
     }
   }
+  const resolvedCode = found ? found.code : normalizedCode || code;
   return {
-    title: found ? found.title : code,
+    code: resolvedCode,
+    title: found ? found.title : resolvedCode,
     maxPoints: found ? found.max_score : 0,
     requireEvidence: found ? found.require_evidence !== false : true,
     isTeamLeadBonus: Boolean(found?.is_team_lead_bonus),
@@ -57,13 +93,21 @@ export function buildPL3DocumentHtml(
   scores: ScoreRecord[]
 ): string {
   const sub = submission;
-  const p1 = scores.filter((x) => x.Phan === 'I');
-  const p2 = scores.filter((x) => x.Phan === 'II');
+  const sortScores = (list: ScoreRecord[]) =>
+    [...list].sort((a, b) => compareCriterionCode(a.MaTieuChi, b.MaTieuChi));
+  const p1 = sortScores(scores.filter((x) => x.Phan === 'I'));
+  const p2 = sortScores(scores.filter((x) => x.Phan === 'II'));
   const posGroup = getPositionGroup(user.Khung, user.VaiTro);
   const posLabel = posGroup.position_name;
+  const roleDisplay = formatRolePosition(user.VaiTro, posLabel);
   const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
   const hasActiveTeamLead = Boolean(
-    teamLeadDef && p2.some((r) => r.MaTieuChi === teamLeadDef.code && r.CoPhatSinh)
+    teamLeadDef &&
+      p2.some(
+        (r) =>
+          getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro).code === teamLeadDef.code &&
+          r.CoPhatSinh
+      )
   );
   const maxII = teamLeadDef && !hasActiveTeamLead ? 70 - teamLeadDef.max_score : 70;
   const maxTotal = 30 + maxII;
@@ -79,7 +123,7 @@ export function buildPL3DocumentHtml(
         .map((r) => {
           const meta = getCriterionMeta('I', r.MaTieuChi, user.Khung, user.VaiTro);
           return `<tr>
-            <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
+            <td style="text-align:center">${escHtml(meta.code)}</td>
             <td>${escHtml(meta.title)}</td>
             <td style="text-align:center">${fmtNum(meta.maxPoints, 0)}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
@@ -99,7 +143,7 @@ export function buildPL3DocumentHtml(
               ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
               : '';
           return `<tr>
-            <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
+            <td style="text-align:center">${escHtml(meta.code)}</td>
             <td>${escHtml(meta.title)}${periodsInfo}</td>
             <td style="text-align:center">${r.CoPhatSinh ? fmtNum(displayMax, 0) : 'KPS'}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
@@ -118,7 +162,7 @@ export function buildPL3DocumentHtml(
     </table>
     <p style="text-align:right;font-style:italic;margin:8px 0">${escHtml(ORG_INFO.location)}, ngày ..... tháng ..... năm .....</p>
     <p style="text-align:center;margin:10px 0"><b>Phụ lục III</b><br><b>PHIẾU THEO DÕI, ĐÁNH GIÁ VIÊN CHỨC, NGƯỜI LAO ĐỘNG ${escHtml(formatPeriodLabel(period).toUpperCase())}</b></p>
-    <p style="margin:4px 0">Họ và tên: <b>${escHtml(user.HoTen)}</b> &nbsp;&nbsp;&nbsp; Chức danh/VTVL: <b>${escHtml(user.VaiTro)} (${escHtml(posLabel)})</b></p>
+    <p style="margin:4px 0">Họ và tên: <b>${escHtml(user.HoTen)}</b> &nbsp;&nbsp;&nbsp; Chức danh/VTVL: <b>${escHtml(roleDisplay)}</b></p>
     <p style="margin:4px 0 8px">Đơn vị/Tổ: <b>${escHtml(user.ToNhom)}</b> &nbsp;&nbsp;&nbsp; Ngày công: <b>${sub?.NgayCong ?? 0}/${sub?.NgayLamViec ?? 0}</b></p>
 
     <p style="margin:8px 0 4px"><b>I. Tiêu chí chung (tối đa 30 điểm)</b></p>

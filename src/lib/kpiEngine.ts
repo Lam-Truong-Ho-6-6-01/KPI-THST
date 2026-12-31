@@ -59,6 +59,69 @@ export function fmtNum(n: number | undefined, decimals = 1): string {
   return Number(n || 0).toFixed(decimals).replace('.', ',');
 }
 
+/**
+ * Chuẩn hóa mã tiêu chí (MaTieuChi).
+ * Khắc phục lỗi Google Sheets tự động chuyển các mã dạng "1.1", "1.2", "4.10" thành ngày
+ * (ví dụ: "01/01/2026 00:00", "01/02/2026 00:00", "04/10/2026 00:00", "2026-01-02T...").
+ */
+export function normalizeCriterionCode(raw: unknown): string {
+  if (raw === null || raw === undefined) return '';
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return `${raw.getDate()}.${raw.getMonth() + 1}`;
+  }
+  const s = String(raw).trim().replace(/^'+/, '');
+  if (!s) return '';
+
+  // Dạng dd/MM/yyyy hoặc dd/MM/yyyy HH:mm(:ss) (locale vi_VN / Asia/Ho_Chi_Minh)
+  const dmyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/.exec(s);
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return `${day}.${month}`;
+    }
+  }
+
+  // Dạng ISO yyyy-MM-dd hoặc yyyy-MM-ddTHH:mm:ss...
+  const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/.exec(s);
+  if (isoMatch) {
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return `${day}.${month}`;
+    }
+  }
+
+  // Dạng số phẩy do locale Việt Nam (ví dụ "1,2" -> "1.2")
+  if (/^\d+,\d+$/.test(s)) {
+    return s.replace(',', '.');
+  }
+
+  return s;
+}
+
+/**
+ * So sánh thứ tự tự nhiên cho mã tiêu chí (ví dụ: 1.1 < 1.2 < 2.1 < ... < 4.2 < 4.10 < 4.11).
+ */
+export function compareCriterionCode(a: string, b: string): number {
+  const pa = normalizeCriterionCode(a).split('.');
+  const pb = normalizeCriterionCode(b).split('.');
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const sa = pa[i] ?? '';
+    const sb = pb[i] ?? '';
+    const na = Number(sa);
+    const nb = Number(sb);
+    const bothNum = sa !== '' && sb !== '' && Number.isFinite(na) && Number.isFinite(nb);
+    if (bothNum) {
+      if (na !== nb) return na - nb;
+    } else if (sa !== sb) {
+      return sa.localeCompare(sb, 'vi');
+    }
+  }
+  return 0;
+}
+
 export const MIN_TEACHING_PERIODS_PER_WEEK = 24;
 
 export function calcTeachingPeriodsCoef(

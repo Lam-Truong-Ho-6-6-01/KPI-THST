@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
 import { getPositionGroup, getPositionLabel } from '../data/kpiData';
-import { fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
+import { compareCriterionCode, fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
@@ -42,7 +42,12 @@ export function SubmissionDetailModal({
   const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
   const hasActiveTeamLead = Boolean(
     teamLeadDef &&
-      scores.some((x) => x.Phan === 'II' && x.MaTieuChi === teamLeadDef.code && x.CoPhatSinh)
+      scores.some(
+        (x) =>
+          x.Phan === 'II' &&
+          getCriterionMeta('II', x.MaTieuChi, user.Khung, user.VaiTro).code === teamLeadDef.code &&
+          x.CoPhatSinh
+      )
   );
   const maxTotal = teamLeadDef && !hasActiveTeamLead ? 100 - teamLeadDef.max_score : 100;
 
@@ -99,13 +104,18 @@ export function SubmissionDetailModal({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {scores.map((r) => {
+              {[...scores]
+                .sort((a, b) => {
+                  if (a.Phan !== b.Phan) return a.Phan === 'I' ? -1 : 1;
+                  return compareCriterionCode(a.MaTieuChi, b.MaTieuChi);
+                })
+                .map((r, idx) => {
                 const meta = getCriterionMeta('II' === r.Phan ? 'II' : 'I', r.MaTieuChi, user.Khung, user.VaiTro);
                 const displayMax = meta.maxPoints;
                 return (
-                  <tr key={`${r.Phan}-${r.MaTieuChi}`} className="hover:bg-slate-50/70">
+                  <tr key={`${r.Phan}-${meta.code}-${idx}`} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">
-                      {r.MaTieuChi}
+                      {meta.code}
                     </td>
                     <td className="px-3 py-2 text-slate-900">
                       <div>{meta.title}</div>
@@ -136,7 +146,7 @@ export function SubmissionDetailModal({
                         </a>
                       ) : r.Phan === 'II' &&
                         r.CoPhatSinh &&
-                        r.MaTieuChi !== 'E.1' &&
+                        meta.code !== 'E.1' &&
                         meta.requireEvidence !== false ? (
                         <span className="font-medium text-rose-700">Thiếu</span>
                       ) : (
