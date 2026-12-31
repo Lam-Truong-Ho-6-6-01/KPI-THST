@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckSquare,
   ClipboardCheck,
@@ -59,6 +59,7 @@ export default function App() {
   const [gasToken, setGasTokenState] = useState<string>(() => (connected ? getGasToken() : ''));
   const [apiError, setApiError] = useState<string>('');
   const [apiBusy, setApiBusy] = useState<boolean>(false);
+  const mutationInFlightRef = useRef<boolean>(false);
   const [sessionEmail, setSessionEmailState] = useState<string | null>(() =>
     connected ? null : getSessionEmail()
   );
@@ -347,6 +348,8 @@ export default function App() {
   };
 
   const runGasMutation = async (action: string, body: Record<string, unknown>): Promise<boolean> => {
+    if (mutationInFlightRef.current) return false;
+    mutationInFlightRef.current = true;
     setApiBusy(true);
     setApiError('');
     try {
@@ -361,6 +364,7 @@ export default function App() {
       setApiError(err instanceof Error ? err.message : 'Lỗi kết nối Google Sheets.');
       return false;
     } finally {
+      mutationInFlightRef.current = false;
       setApiBusy(false);
     }
   };
@@ -426,6 +430,7 @@ export default function App() {
       const action = targetStatus === 'Chờ xác nhận' ? 'submitEvaluation' : 'saveDraft';
       void runGasMutation(action, {
         payload: {
+          expectedEmail: currentUser.Email.toLowerCase(),
           period: payload.period,
           workDays: payload.workDays,
           totalWorkDays: payload.totalWorkDays,
@@ -493,7 +498,12 @@ export default function App() {
   const handleWithdraw = (period: string) => {
     if (!currentUser) return;
     if (connected) {
-      void runGasMutation('withdrawSubmission', { payload: { period } });
+      void runGasMutation('withdrawSubmission', {
+        payload: {
+          expectedEmail: currentUser.Email.toLowerCase(),
+          period,
+        },
+      });
       return;
     }
     const em = currentUser.Email.toLowerCase();
@@ -692,7 +702,13 @@ export default function App() {
   ) => {
     if (connected) {
       void runGasMutation('savePartIV', {
-        payload: { targetEmail: email, period: periodCode, giaiTrinh, kienNghi },
+        payload: {
+          expectedEmail: currentUser?.Email.toLowerCase() || '',
+          targetEmail: email,
+          period: periodCode,
+          giaiTrinh,
+          kienNghi,
+        },
       });
       return;
     }
@@ -1251,6 +1267,7 @@ export default function App() {
               onWithdraw={handleWithdraw}
               onOpenPL3={(email, period) => setPl3Target({ email, period })}
               onManagePeriods={canManagePeriodsFlag ? () => setShowManagePeriods(true) : undefined}
+              isSaving={connected && apiBusy}
             />
           )}
 

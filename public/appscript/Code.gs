@@ -75,52 +75,54 @@ function doPost(e) {
       case 'syncAll':
         return jsonOut_(syncAll_(body.periodCode, token));
       case 'changeOwnPassword':
-        return jsonOut_(changeOwnPassword(token, body.oldPass, body.newPass));
+        return jsonOut_(withScriptLock_(function() { return changeOwnPassword(token, body.oldPass, body.newPass); }));
       case 'saveDraft':
-        return jsonOut_(saveDraft(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return saveDraft(body.payload, token); }));
       case 'submitEvaluation':
-        return jsonOut_(submitEvaluation(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return submitEvaluation(body.payload, token); }));
       case 'withdrawSubmission':
-        return jsonOut_(withdrawSubmission(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return withdrawSubmission(body.payload, token); }));
       case 'savePartIV':
-        return jsonOut_(savePartIV(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return savePartIV(body.payload, token); }));
       case 'getSubmissionsList':
         return jsonOut_(getSubmissionsList(body.periodCode, body.mode, token));
       case 'getSubmissionDetail':
         return jsonOut_(getSubmissionDetail(body.targetEmail, body.periodCode, token));
       case 'reviewAction':
-        return jsonOut_(reviewAction(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return reviewAction(body.payload, token); }));
       case 'approveAction':
-        return jsonOut_(approveAction(body.payload, token));
+        return jsonOut_(withScriptLock_(function() { return approveAction(body.payload, token); }));
       case 'adminListUsers':
         return jsonOut_(adminListUsers(token));
       case 'adminSaveUser':
-        return jsonOut_(adminSaveUser(token, body.userData || {}));
+        return jsonOut_(withScriptLock_(function() { return adminSaveUser(token, body.userData || {}); }));
       case 'adminBatchCreateUsers':
-        return jsonOut_(adminBatchCreateUsers(token, body.rows || []));
+        return jsonOut_(withScriptLock_(function() { return adminBatchCreateUsers(token, body.rows || []); }));
       case 'adminResetPassword':
-        return jsonOut_(adminResetPassword(token, body.targetEmail, body.newPassword));
+        return jsonOut_(withScriptLock_(function() { return adminResetPassword(token, body.targetEmail, body.newPassword); }));
       case 'adminToggleUserStatus':
-        return jsonOut_(adminToggleUserStatus(token, body.targetEmail));
+        return jsonOut_(withScriptLock_(function() { return adminToggleUserStatus(token, body.targetEmail); }));
       case 'adminDeleteUser':
-        return jsonOut_(adminDeleteUser(token, body.targetEmail));
+        return jsonOut_(withScriptLock_(function() { return adminDeleteUser(token, body.targetEmail); }));
       case 'adminListLogs':
         return jsonOut_(adminListLogs(token));
       case 'savePeriod':
-        return jsonOut_(savePeriod(token, body.periodData || {}));
+        return jsonOut_(withScriptLock_(function() { return savePeriod(token, body.periodData || {}); }));
       case 'togglePeriodStatus':
-        return jsonOut_(togglePeriodStatus(token, body.maKy));
+        return jsonOut_(withScriptLock_(function() { return togglePeriodStatus(token, body.maKy); }));
       case 'deletePeriod':
-        return jsonOut_(deletePeriod(token, body.maKy));
+        return jsonOut_(withScriptLock_(function() { return deletePeriod(token, body.maKy); }));
       case 'adminDeleteSubmission':
-        return jsonOut_(adminDeleteSubmission(token, body.targetEmail, body.period));
+        return jsonOut_(withScriptLock_(function() { return adminDeleteSubmission(token, body.targetEmail, body.period); }));
       default:
         return jsonOut_({ ok: false, message: 'Thao tác API không hợp lệ: ' + action });
     }
   } catch (err) {
+    const msg = (err && err.message) ? err.message : String(err);
     return jsonOut_({
       ok: false,
-      message: (err && err.message) ? err.message : String(err)
+      retryable: msg.indexOf('đang bận xử lý nhiều phiếu') !== -1,
+      message: msg
     });
   }
 }
@@ -799,27 +801,29 @@ function deletePeriod(token, maKy) {
 }
 
 function adminDeleteSubmission(token, targetEmail, periodCode) {
-  const email = resolveSessionEmail_(token);
-  const me = findUserRaw_(email);
-  const flags = getRoleFlags_(me);
-  if (!me || !(flags.isAdmin || flags.canManageUsers)) {
-    throw new Error('Chỉ Admin mới có quyền xóa phiếu đánh giá.');
-  }
-  const tEmail = String(targetEmail || '').trim().toLowerCase();
-  const period = String(periodCode || '').trim();
-  if (!tEmail || !period) throw new Error('Thiếu email hoặc mã kỳ đánh giá.');
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    const me = findUserRaw_(email);
+    const flags = getRoleFlags_(me);
+    if (!me || !(flags.isAdmin || flags.canManageUsers)) {
+      throw new Error('Chỉ Admin mới có quyền xóa phiếu đánh giá.');
+    }
+    const tEmail = String(targetEmail || '').trim().toLowerCase();
+    const period = String(periodCode || '').trim();
+    if (!tEmail || !period) throw new Error('Thiếu email hoặc mã kỳ đánh giá.');
 
-  const ss = SpreadsheetApp.getActive();
-  const subSh = ss.getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
-  if (!subSh) throw new Error('Không tìm thấy sheet Submissions.');
-  const existingRow = findSubmissionRow_(subSh, tEmail, period);
-  if (existingRow === -1) throw new Error('Không tìm thấy phiếu đánh giá cần xóa.');
+    const ss = SpreadsheetApp.getActive();
+    const subSh = ss.getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
+    if (!subSh) throw new Error('Không tìm thấy sheet Submissions.');
+    const existingRow = findSubmissionRow_(subSh, tEmail, period);
+    if (existingRow === -1) throw new Error('Không tìm thấy phiếu đánh giá cần xóa.');
 
-  deleteRowsByEmailPeriod_(subSh, tEmail, period, 1, 2);
-  if (scoresSh) deleteRowsByEmailPeriod_(scoresSh, tEmail, period, 2, 3);
-  logAction_(email, 'ADMIN_DELETE_SUBMISSION', period, 'Xóa phiếu đánh giá của ' + tEmail);
-  return { ok: true };
+    deleteRowsByEmailPeriod_(subSh, tEmail, period, 1, 2);
+    if (scoresSh) replaceScoresForUserPeriod_(scoresSh, tEmail, period, []);
+    logAction_(email, 'ADMIN_DELETE_SUBMISSION', period, 'Xóa phiếu đánh giá của ' + tEmail);
+    return { ok: true };
+  });
 }
 
 /** Đồng bộ toàn bộ dữ liệu theo quyền tối thiểu của người dùng đang đăng nhập */
@@ -968,38 +972,54 @@ function saveDraft(payload, token) { return persistEvaluation_(payload, 'Nháp',
 function submitEvaluation(payload, token) { return persistEvaluation_(payload, 'Chờ xác nhận', true, token); }
 
 function withdrawSubmission(payload, token) {
-  const email = resolveSessionEmail_(token);
-  const user = findUserRaw_(email);
-  if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
-  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const rowIdx = findSubmissionRow_(sh, email, payload.period);
-  if (rowIdx === -1) throw new Error('Chưa có phiếu để rút lại.');
-  if (String(sh.getRange(rowIdx, 3).getValue()) !== 'Chờ xác nhận') {
-    throw new Error('Chỉ rút lại được khi phiếu đang ở trạng thái "Chờ xác nhận".');
-  }
-  sh.getRange(rowIdx, 3).setValue('Nháp');
-  sh.getRange(rowIdx, 12).setValue(new Date());
-  logAction_(email, 'WITHDRAW', payload.period, 'Rút lại phiếu để sửa');
-  return { ok: true, status: 'Nháp' };
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    assertExpectedEmail_(payload, email);
+    const user = findUserRaw_(email);
+    if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
+    const periodStr = String((payload && payload.period) || '').trim();
+    const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const rowIdx = findSubmissionRow_(sh, email, periodStr);
+    if (rowIdx === -1) throw new Error('Chưa có phiếu để rút lại.');
+    const checkVals = sh.getRange(rowIdx, 1, 1, 3).getValues()[0];
+    if (String(checkVals[0] || '').trim().toLowerCase() !== email || String(checkVals[1] || '').trim() !== periodStr) {
+      throw new Error('Dữ liệu dòng phiếu vừa thay đổi đồng thời. Vui lòng thử lại.');
+    }
+    if (String(checkVals[2]) !== 'Chờ xác nhận') {
+      throw new Error('Chỉ rút lại được khi phiếu đang ở trạng thái "Chờ xác nhận".');
+    }
+    sh.getRange(rowIdx, 3).setValue('Nháp');
+    sh.getRange(rowIdx, 12).setValue(new Date());
+    logAction_(email, 'WITHDRAW', periodStr, 'Rút lại phiếu để sửa');
+    return { ok: true, status: 'Nháp' };
+  });
 }
 
 function savePartIV(payload, token) {
-  const email = resolveSessionEmail_(token);
-  const targetEmail = String(payload.targetEmail || email).trim().toLowerCase();
-  const user = findUserRaw_(email);
-  const flags = getRoleFlags_(user);
-  if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
-  if (targetEmail !== email && !flags.canReview && !flags.canApprove) {
-    throw new Error('Không có quyền sửa Phần IV của người khác.');
-  }
-  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const rowIdx = findSubmissionRow_(sh, targetEmail, payload.period);
-  if (rowIdx === -1) throw new Error('Chưa lưu phiếu quý này, vui lòng Lưu nháp trước.');
-  sh.getRange(rowIdx, 18).setValue(String(payload.giaiTrinh || '').trim());
-  sh.getRange(rowIdx, 19).setValue(String(payload.kienNghi || '').trim());
-  sh.getRange(rowIdx, 12).setValue(new Date());
-  logAction_(email, 'SAVE_PART_IV', payload.period, 'Lưu Phần IV cho ' + targetEmail);
-  return { ok: true };
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    assertExpectedEmail_(payload, email);
+    const targetEmail = String((payload && payload.targetEmail) || email).trim().toLowerCase();
+    const periodStr = String((payload && payload.period) || '').trim();
+    const user = findUserRaw_(email);
+    const flags = getRoleFlags_(user);
+    if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
+    if (targetEmail !== email && !flags.canReview && !flags.canApprove) {
+      throw new Error('Không có quyền sửa Phần IV của người khác.');
+    }
+    const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const rowIdx = findSubmissionRow_(sh, targetEmail, periodStr);
+    if (rowIdx === -1) throw new Error('Chưa lưu phiếu quý này, vui lòng Lưu nháp trước.');
+    const checkVals = sh.getRange(rowIdx, 1, 1, 2).getValues()[0];
+    if (String(checkVals[0] || '').trim().toLowerCase() !== targetEmail || String(checkVals[1] || '').trim() !== periodStr) {
+      throw new Error('Dữ liệu dòng phiếu vừa thay đổi đồng thời. Vui lòng thử lại.');
+    }
+    sh.getRange(rowIdx, 18).setValue(String((payload && payload.giaiTrinh) || '').trim());
+    sh.getRange(rowIdx, 19).setValue(String((payload && payload.kienNghi) || '').trim());
+    sh.getRange(rowIdx, 12).setValue(new Date());
+    logAction_(email, 'SAVE_PART_IV', periodStr, 'Lưu Phần IV cho ' + targetEmail);
+    return { ok: true };
+  });
 }
 
 /* ==================== TỔ TRƯỞNG XÁC NHẬN & HIỆU TRƯỞNG PHÊ DUYỆT ==================== */
@@ -1075,244 +1095,330 @@ function getSubmissionDetail(targetEmail, periodCode, token) {
 }
 
 function reviewAction(payload, token) {
-  const email = resolveSessionEmail_(token);
-  const me = findUserRaw_(email);
-  const flags = getRoleFlags_(me);
-  if (!me || !flags.canReview) throw new Error('Bạn không có quyền xác nhận phiếu.');
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    const me = findUserRaw_(email);
+    const flags = getRoleFlags_(me);
+    if (!me || !flags.canReview) throw new Error('Bạn không có quyền xác nhận phiếu.');
 
-  const tEmail = String(payload.targetEmail || '').trim().toLowerCase();
-  if (tEmail === email && !flags.isAdmin) throw new Error('Không được tự xác nhận phiếu của chính mình.');
+    const tEmail = String((payload && payload.targetEmail) || '').trim().toLowerCase();
+    const periodStr = String((payload && payload.period) || '').trim();
+    if (tEmail === email && !flags.isAdmin) throw new Error('Không được tự xác nhận phiếu của chính mình.');
 
-  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const rowIdx = findSubmissionRow_(sh, tEmail, payload.period);
-  if (rowIdx === -1) throw new Error('Không tìm thấy phiếu.');
-  const curStatus = String(sh.getRange(rowIdx, 3).getValue());
-  const now = new Date();
-  const note = String(payload.comment || '').trim();
+    const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const rowIdx = findSubmissionRow_(sh, tEmail, periodStr);
+    if (rowIdx === -1) throw new Error('Không tìm thấy phiếu.');
+    const curStatus = String(sh.getRange(rowIdx, 3).getValue());
+    const now = new Date();
+    const note = String((payload && payload.comment) || '').trim();
 
-  if (payload.action === 'confirm') {
-    if (curStatus !== 'Chờ xác nhận') throw new Error('Phiếu không ở trạng thái Chờ xác nhận.');
-    sh.getRange(rowIdx, 3).setValue('Chờ phê duyệt');
-    sh.getRange(rowIdx, 11).setValue('');
-    sh.getRange(rowIdx, 12).setValue(now);
-    sh.getRange(rowIdx, 13).setValue(me.HoTen || email);
-    sh.getRange(rowIdx, 14).setValue(note);
-    sh.getRange(rowIdx, 15).setValue(now);
-    logAction_(email, 'CONFIRM', payload.period, 'Xác nhận phiếu của ' + tEmail + (note ? ' | ' + note : ''));
-    return { ok: true, status: 'Chờ phê duyệt' };
-  }
-
-  if (payload.action === 'return') {
-    if (!note) throw new Error('Vui lòng nhập lý do trả lại phiếu.');
-    if (curStatus !== 'Chờ xác nhận' && curStatus !== 'Chờ phê duyệt') {
-      throw new Error('Không thể trả lại phiếu ở trạng thái "' + curStatus + '".');
+    if (payload.action === 'confirm') {
+      if (curStatus !== 'Chờ xác nhận') throw new Error('Phiếu không ở trạng thái Chờ xác nhận.');
+      sh.getRange(rowIdx, 3).setValue('Chờ phê duyệt');
+      sh.getRange(rowIdx, 11).setValue('');
+      sh.getRange(rowIdx, 12).setValue(now);
+      sh.getRange(rowIdx, 13).setValue(me.HoTen || email);
+      sh.getRange(rowIdx, 14).setValue(note);
+      sh.getRange(rowIdx, 15).setValue(now);
+      logAction_(email, 'CONFIRM', periodStr, 'Xác nhận phiếu của ' + tEmail + (note ? ' | ' + note : ''));
+      return { ok: true, status: 'Chờ phê duyệt' };
     }
-    sh.getRange(rowIdx, 3).setValue('Trả lại');
-    sh.getRange(rowIdx, 11).setValue(note);
-    sh.getRange(rowIdx, 12).setValue(now);
-    sh.getRange(rowIdx, 13).setValue(me.HoTen || email);
-    sh.getRange(rowIdx, 14).setValue(note);
-    sh.getRange(rowIdx, 15).setValue(now);
-    logAction_(email, 'RETURN', payload.period, 'Trả lại phiếu của ' + tEmail + ' | Lý do: ' + note);
-    return { ok: true, status: 'Trả lại' };
-  }
 
-  throw new Error('Thao tác không hợp lệ.');
+    if (payload.action === 'return') {
+      if (!note) throw new Error('Vui lòng nhập lý do trả lại phiếu.');
+      if (curStatus !== 'Chờ xác nhận' && curStatus !== 'Chờ phê duyệt') {
+        throw new Error('Không thể trả lại phiếu ở trạng thái "' + curStatus + '".');
+      }
+      sh.getRange(rowIdx, 3).setValue('Trả lại');
+      sh.getRange(rowIdx, 11).setValue(note);
+      sh.getRange(rowIdx, 12).setValue(now);
+      sh.getRange(rowIdx, 13).setValue(me.HoTen || email);
+      sh.getRange(rowIdx, 14).setValue(note);
+      sh.getRange(rowIdx, 15).setValue(now);
+      logAction_(email, 'RETURN', periodStr, 'Trả lại phiếu của ' + tEmail + ' | Lý do: ' + note);
+      return { ok: true, status: 'Trả lại' };
+    }
+
+    throw new Error('Thao tác không hợp lệ.');
+  });
 }
 
 function approveAction(payload, token) {
-  const email = resolveSessionEmail_(token);
-  const me = findUserRaw_(email);
-  const flags = getRoleFlags_(me);
-  if (!me || !flags.canApprove) throw new Error('Bạn không có quyền phê duyệt phiếu.');
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    const me = findUserRaw_(email);
+    const flags = getRoleFlags_(me);
+    if (!me || !flags.canApprove) throw new Error('Bạn không có quyền phê duyệt phiếu.');
 
-  const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const now = new Date();
+    const periodStr = String((payload && payload.period) || '').trim();
+    const sh = SpreadsheetApp.getActive().getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const now = new Date();
 
-  if (payload.action === 'approve_all') {
-    const vals = sh.getDataRange().getValues();
-    let count = 0;
-    for (let i = 1; i < vals.length; i++) {
-      if (String(vals[i][1]) === String(payload.period) && String(vals[i][2]) === 'Chờ phê duyệt') {
-        const em = String(vals[i][0]).trim().toLowerCase();
-        if (em === email && !flags.isAdmin) continue;
-        sh.getRange(i + 1, 3).setValue('Đã phê duyệt');
-        sh.getRange(i + 1, 12).setValue(now);
-        sh.getRange(i + 1, 16).setValue(me.HoTen || email);
-        sh.getRange(i + 1, 17).setValue(now);
-        count++;
+    if (payload.action === 'approve_all') {
+      const vals = sh.getDataRange().getValues();
+      let count = 0;
+      for (let i = 1; i < vals.length; i++) {
+        if (String(vals[i][1]).trim() === periodStr && String(vals[i][2]) === 'Chờ phê duyệt') {
+          const em = String(vals[i][0]).trim().toLowerCase();
+          if (em === email && !flags.isAdmin) continue;
+          sh.getRange(i + 1, 3).setValue('Đã phê duyệt');
+          sh.getRange(i + 1, 12).setValue(now);
+          sh.getRange(i + 1, 16).setValue(me.HoTen || email);
+          sh.getRange(i + 1, 17).setValue(now);
+          count++;
+        }
       }
+      logAction_(email, 'APPROVE_ALL', periodStr, 'Phê duyệt hàng loạt ' + count + ' phiếu');
+      return { ok: true, count };
     }
-    logAction_(email, 'APPROVE_ALL', payload.period, 'Phê duyệt hàng loạt ' + count + ' phiếu');
-    return { ok: true, count };
-  }
 
-  const tEmail = String(payload.targetEmail || '').trim().toLowerCase();
-  if (tEmail === email && !flags.isAdmin) throw new Error('Không được tự phê duyệt phiếu của chính mình.');
-  const rowIdx = findSubmissionRow_(sh, tEmail, payload.period);
-  if (rowIdx === -1) throw new Error('Không tìm thấy phiếu.');
-  const curStatus = String(sh.getRange(rowIdx, 3).getValue());
-  const note = String(payload.comment || '').trim();
+    const tEmail = String((payload && payload.targetEmail) || '').trim().toLowerCase();
+    if (tEmail === email && !flags.isAdmin) throw new Error('Không được tự phê duyệt phiếu của chính mình.');
+    const rowIdx = findSubmissionRow_(sh, tEmail, periodStr);
+    if (rowIdx === -1) throw new Error('Không tìm thấy phiếu.');
+    const curStatus = String(sh.getRange(rowIdx, 3).getValue());
+    const note = String((payload && payload.comment) || '').trim();
 
-  if (payload.action === 'approve') {
-    if (curStatus !== 'Chờ phê duyệt') throw new Error('Chỉ phê duyệt phiếu đang ở trạng thái "Chờ phê duyệt".');
-    sh.getRange(rowIdx, 3).setValue('Đã phê duyệt');
-    sh.getRange(rowIdx, 12).setValue(now);
-    sh.getRange(rowIdx, 16).setValue(me.HoTen || email);
-    sh.getRange(rowIdx, 17).setValue(now);
-    logAction_(email, 'APPROVE', payload.period, 'Phê duyệt phiếu của ' + tEmail);
-    return { ok: true, status: 'Đã phê duyệt' };
-  }
+    if (payload.action === 'approve') {
+      if (curStatus !== 'Chờ phê duyệt') throw new Error('Chỉ phê duyệt phiếu đang ở trạng thái "Chờ phê duyệt".');
+      sh.getRange(rowIdx, 3).setValue('Đã phê duyệt');
+      sh.getRange(rowIdx, 12).setValue(now);
+      sh.getRange(rowIdx, 16).setValue(me.HoTen || email);
+      sh.getRange(rowIdx, 17).setValue(now);
+      logAction_(email, 'APPROVE', periodStr, 'Phê duyệt phiếu của ' + tEmail);
+      return { ok: true, status: 'Đã phê duyệt' };
+    }
 
-  if (payload.action === 'unapprove') {
-    if (curStatus !== 'Đã phê duyệt') throw new Error('Phiếu chưa được phê duyệt.');
-    sh.getRange(rowIdx, 3).setValue('Chờ phê duyệt');
-    sh.getRange(rowIdx, 12).setValue(now);
-    sh.getRange(rowIdx, 16).setValue('');
-    sh.getRange(rowIdx, 17).setValue('');
-    logAction_(email, 'UNAPPROVE', payload.period, 'Hủy phê duyệt phiếu của ' + tEmail);
-    return { ok: true, status: 'Chờ phê duyệt' };
-  }
+    if (payload.action === 'unapprove') {
+      if (curStatus !== 'Đã phê duyệt') throw new Error('Phiếu chưa được phê duyệt.');
+      sh.getRange(rowIdx, 3).setValue('Chờ phê duyệt');
+      sh.getRange(rowIdx, 12).setValue(now);
+      sh.getRange(rowIdx, 16).setValue('');
+      sh.getRange(rowIdx, 17).setValue('');
+      logAction_(email, 'UNAPPROVE', periodStr, 'Hủy phê duyệt phiếu của ' + tEmail);
+      return { ok: true, status: 'Chờ phê duyệt' };
+    }
 
-  if (payload.action === 'return') {
-    if (!note) throw new Error('Vui lòng nhập lý do trả lại phiếu.');
-    sh.getRange(rowIdx, 3).setValue('Trả lại');
-    sh.getRange(rowIdx, 11).setValue(note);
-    sh.getRange(rowIdx, 12).setValue(now);
-    logAction_(email, 'HT_RETURN', payload.period, 'Hiệu trưởng trả lại phiếu của ' + tEmail + ' | ' + note);
-    return { ok: true, status: 'Trả lại' };
-  }
+    if (payload.action === 'return') {
+      if (!note) throw new Error('Vui lòng nhập lý do trả lại phiếu.');
+      sh.getRange(rowIdx, 3).setValue('Trả lại');
+      sh.getRange(rowIdx, 11).setValue(note);
+      sh.getRange(rowIdx, 12).setValue(now);
+      logAction_(email, 'HT_RETURN', periodStr, 'Hiệu trưởng trả lại phiếu của ' + tEmail + ' | ' + note);
+      return { ok: true, status: 'Trả lại' };
+    }
 
-  throw new Error('Thao tác không hợp lệ.');
+    throw new Error('Thao tác không hợp lệ.');
+  });
 }
 
 /* ==================== LƯU PHIẾU ==================== */
 function persistEvaluation_(payload, targetStatus, isSubmit, token) {
-  const email = resolveSessionEmail_(token);
-  const user = findUserRaw_(email);
-  if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
-  if (!payload || !payload.period) throw new Error('Thiếu kỳ đánh giá.');
+  return withScriptLock_(function() {
+    const email = resolveSessionEmail_(token);
+    assertExpectedEmail_(payload, email);
+    const user = findUserRaw_(email);
+    if (!user || String(user.TrangThai).toUpperCase() !== 'ACTIVE') throw new Error('Tài khoản chưa được cấp quyền.');
+    const periodStr = String((payload && payload.period) || '').trim();
+    if (!periodStr) throw new Error('Thiếu kỳ đánh giá.');
 
-  const ss = SpreadsheetApp.getActive();
-  const subSh = ss.getSheetByName(CFG.SHEETS.SUBMISSIONS);
-  const existingRow = findSubmissionRow_(subSh, email, payload.period);
-  let oldPhanIV_GT = '', oldPhanIV_KN = '';
-  if (existingRow !== -1) {
-    const curStatus = String(subSh.getRange(existingRow, 3).getValue());
-    if (curStatus === 'Chờ xác nhận' || curStatus === 'Chờ phê duyệt' || curStatus === 'Đã phê duyệt') {
-      throw new Error('Phiếu đang ở trạng thái "' + curStatus + '", không thể sửa trực tiếp.');
-    }
-    oldPhanIV_GT = subSh.getRange(existingRow, 18).getValue() || '';
-    oldPhanIV_KN = subSh.getRange(existingRow, 19).getValue() || '';
-  }
-
-  const items = payload.items || [];
-  if (!items.length) throw new Error('Chưa có nội dung để lưu.');
-
-  const validPositions = [
-    'hieu_truong',
-    'pho_hieu_truong',
-    'giao_vien_tieu_hoc',
-    'tong_phu_trach_doi',
-    'ke_toan_tai_vu',
-    'van_thu_hanh_chinh',
-    'y_te_hoc_duong',
-    'thu_vien_thiet_bi',
-    'cong_nghe_thong_tin',
-    'bao_ve',
-    'phuc_vu_ban_tru'
-  ];
-  const reqPos = String(payload.positionId || '').trim();
-  if (reqPos && validPositions.indexOf(reqPos) !== -1 && reqPos !== String(user.Khung || '').trim()) {
-    const usersSh = ss.getSheetByName(CFG.SHEETS.USERS);
-    const uRow = findUserRow_(usersSh, email);
-    if (uRow !== -1) usersSh.getRange(uRow, 5).setValue(reqPos);
-  }
-
-  if (isSubmit) {
-    const missing = [], invalid = [];
-    items.forEach(it => {
-      if (it.section === 'II' && it.active) {
-        const ev = String(it.evidence || '').trim();
-        const mustHaveEv = it.requireEvidence !== false;
-        if (!ev) {
-          if (mustHaveEv) missing.push(it.code);
-        } else if (!isValidDriveUrl_(ev)) {
-          invalid.push(it.code);
-        }
+    const ss = SpreadsheetApp.getActive();
+    const subSh = ss.getSheetByName(CFG.SHEETS.SUBMISSIONS);
+    const existingRow = findSubmissionRow_(subSh, email, periodStr);
+    let oldPhanIV_GT = '', oldPhanIV_KN = '';
+    if (existingRow !== -1) {
+      const curStatus = String(subSh.getRange(existingRow, 3).getValue());
+      if (curStatus === 'Chờ xác nhận' || curStatus === 'Chờ phê duyệt' || curStatus === 'Đã phê duyệt') {
+        throw new Error('Phiếu đang ở trạng thái "' + curStatus + '", không thể sửa trực tiếp.');
       }
-    });
-    if (missing.length) throw new Error('Thiếu link minh chứng Google Drive/Docs ở mục: ' + missing.join(', '));
-    if (invalid.length) throw new Error('Link minh chứng phải là link Google Drive/Docs hợp lệ ở mục: ' + invalid.join(', '));
-  }
-
-  const activeTasks = items.filter(it => it.section === 'II' && it.active);
-  const baseSumII = activeTasks.reduce((s, it) => s + Number(it.maxPoints || 0), 0);
-  const scaleII = (baseSumII > 0) ? (70 / baseSumII) : 1;
-
-  let sumI = 0, sumII = 0;
-  let minCoef = 1;
-  let hasActiveItem = false;
-  const now = new Date();
-  const rowsToSave = [];
-
-  items.forEach(it => {
-    const baseMax = Number(it.maxPoints || 0);
-    const active = it.section === 'I' ? true : !!it.active;
-    const effMax = (it.section === 'II') ? (active ? baseMax * scaleII : 0) : baseMax;
-    const rawCoef = it.coefficient;
-    const defaultCoef = 0.85;
-    const baseCoef = active
-      ? ((rawCoef === undefined || rawCoef === null || rawCoef === '')
-          ? defaultCoef
-          : clamp_(toNum_(rawCoef), 0, 1))
-      : 0;
-    const finalCoef = baseCoef;
-    if (active) {
-      hasActiveItem = true;
-      if (finalCoef < minCoef) minCoef = finalCoef;
+      oldPhanIV_GT = subSh.getRange(existingRow, 18).getValue() || '';
+      oldPhanIV_KN = subSh.getRange(existingRow, 19).getValue() || '';
     }
-    const score = active ? (effMax * finalCoef) : 0;
-    if (it.section === 'I') sumI += score; else sumII += score;
 
-    const assigned = Number(it.assigned || 0);
-    const completed = Number(it.completed || 0);
-    const rateVal = assigned > 0 ? round2_((completed / assigned) * 100) : '';
-    rowsToSave.push([
-      now, email, payload.period, it.section, it.code, active,
-      assigned, completed, rateVal,
-      round2_(baseCoef), '', 0, 0, round2_(finalCoef),
-      String(it.evidence || '').trim(), '',
-      '', String(it.note || '').trim(), round2_(score)
-    ]);
+    const items = payload.items || [];
+    if (!items.length) throw new Error('Chưa có nội dung để lưu.');
+
+    const validPositions = [
+      'hieu_truong',
+      'pho_hieu_truong',
+      'giao_vien_tieu_hoc',
+      'tong_phu_trach_doi',
+      'ke_toan_tai_vu',
+      'van_thu_hanh_chinh',
+      'y_te_hoc_duong',
+      'thu_vien_thiet_bi',
+      'cong_nghe_thong_tin',
+      'bao_ve',
+      'phuc_vu_ban_tru'
+    ];
+    const reqPos = String(payload.positionId || '').trim();
+    if (reqPos && validPositions.indexOf(reqPos) !== -1 && reqPos !== String(user.Khung || '').trim()) {
+      const usersSh = ss.getSheetByName(CFG.SHEETS.USERS);
+      const uRow = findUserRow_(usersSh, email);
+      if (uRow !== -1) usersSh.getRange(uRow, 5).setValue(reqPos);
+    }
+
+    if (isSubmit) {
+      const missing = [], invalid = [];
+      items.forEach(it => {
+        if (it.section === 'II' && it.active) {
+          const ev = String(it.evidence || '').trim();
+          const mustHaveEv = it.requireEvidence !== false;
+          if (!ev) {
+            if (mustHaveEv) missing.push(it.code);
+          } else if (!isValidDriveUrl_(ev)) {
+            invalid.push(it.code);
+          }
+        }
+      });
+      if (missing.length) throw new Error('Thiếu link minh chứng Google Drive/Docs ở mục: ' + missing.join(', '));
+      if (invalid.length) throw new Error('Link minh chứng phải là link Google Drive/Docs hợp lệ ở mục: ' + invalid.join(', '));
+    }
+
+    const activeTasks = items.filter(it => it.section === 'II' && it.active);
+    const baseSumII = activeTasks.reduce((s, it) => s + Number(it.maxPoints || 0), 0);
+    const scaleII = (baseSumII > 0) ? (70 / baseSumII) : 1;
+
+    let sumI = 0, sumII = 0;
+    let minCoef = 1;
+    let hasActiveItem = false;
+    const now = new Date();
+    const rowsToSave = [];
+
+    items.forEach(it => {
+      const baseMax = Number(it.maxPoints || 0);
+      const active = it.section === 'I' ? true : !!it.active;
+      const effMax = (it.section === 'II') ? (active ? baseMax * scaleII : 0) : baseMax;
+      const rawCoef = it.coefficient;
+      const defaultCoef = 0.85;
+      const baseCoef = active
+        ? ((rawCoef === undefined || rawCoef === null || rawCoef === '')
+            ? defaultCoef
+            : clamp_(toNum_(rawCoef), 0, 1))
+        : 0;
+      const finalCoef = baseCoef;
+      if (active) {
+        hasActiveItem = true;
+        if (finalCoef < minCoef) minCoef = finalCoef;
+      }
+      const score = active ? (effMax * finalCoef) : 0;
+      if (it.section === 'I') sumI += score; else sumII += score;
+
+      const assigned = Number(it.assigned || 0);
+      const completed = Number(it.completed || 0);
+      const rateVal = assigned > 0 ? round2_((completed / assigned) * 100) : '';
+      rowsToSave.push([
+        now, email, periodStr, it.section, it.code, active,
+        assigned, completed, rateVal,
+        round2_(baseCoef), '', 0, 0, round2_(finalCoef),
+        String(it.evidence || '').trim(), '',
+        '', String(it.note || '').trim(), round2_(score)
+      ]);
+    });
+
+    sumI = round1_(sumI);
+    sumII = round1_(sumII);
+    const total = round1_(Math.min(100, sumI + sumII));
+    const workDays = Number(payload.workDays || 0);
+    const totalWorkDays = Number(payload.totalWorkDays || 0);
+    const grade = calcGrade_(total, workDays, totalWorkDays, hasActiveItem ? minCoef : 0);
+
+    const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
+    replaceScoresForUserPeriod_(scoresSh, email, periodStr, rowsToSave);
+
+    const subRowValues = [
+      email, periodStr, targetStatus, workDays, totalWorkDays,
+      String(payload.selfComment || '').trim(), sumI, sumII, total, grade, '', now,
+      '', '', '', '', '', oldPhanIV_GT, oldPhanIV_KN
+    ];
+    if (existingRow !== -1) {
+      const checkVals = subSh.getRange(existingRow, 1, 1, 2).getValues()[0];
+      if (
+        String(checkVals[0] || '').trim().toLowerCase() !== email ||
+        String(checkVals[1] || '').trim() !== periodStr
+      ) {
+        throw new Error('Dữ liệu dòng phiếu vừa thay đổi đồng thời. Hệ thống đã chặn ghi để tránh nhầm người, vui lòng thử lại.');
+      }
+      subSh.getRange(existingRow, 1, 1, subRowValues.length).setValues([subRowValues]);
+    } else {
+      subSh.appendRow(subRowValues);
+    }
+
+    logAction_(email, isSubmit ? 'SUBMIT' : 'SAVE_DRAFT', periodStr, 'Trạng thái: ' + targetStatus + ' | Tổng: ' + total + ' | Xếp loại: ' + grade);
+    return { ok: true, saved: rowsToSave.length, status: targetStatus, sumI, sumII, total, grade };
   });
-
-  sumI = round1_(sumI);
-  sumII = round1_(sumII);
-  const total = round1_(Math.min(100, sumI + sumII));
-  const workDays = Number(payload.workDays || 0);
-  const totalWorkDays = Number(payload.totalWorkDays || 0);
-  const grade = calcGrade_(total, workDays, totalWorkDays, hasActiveItem ? minCoef : 0);
-
-  const scoresSh = ss.getSheetByName(CFG.SHEETS.SCORES);
-  deleteRowsByEmailPeriod_(scoresSh, email, payload.period, 2, 3);
-  if (rowsToSave.length) {
-    scoresSh.getRange(scoresSh.getLastRow() + 1, 1, rowsToSave.length, rowsToSave[0].length).setValues(rowsToSave);
-  }
-
-  const subRowValues = [
-    email, payload.period, targetStatus, workDays, totalWorkDays,
-    String(payload.selfComment || '').trim(), sumI, sumII, total, grade, '', now,
-    '', '', '', '', '', oldPhanIV_GT, oldPhanIV_KN
-  ];
-  if (existingRow !== -1) subSh.getRange(existingRow, 1, 1, subRowValues.length).setValues([subRowValues]);
-  else subSh.appendRow(subRowValues);
-
-  logAction_(email, isSubmit ? 'SUBMIT' : 'SAVE_DRAFT', payload.period, 'Trạng thái: ' + targetStatus + ' | Tổng: ' + total + ' | Xếp loại: ' + grade);
-  return { ok: true, saved: rowsToSave.length, status: targetStatus, sumI, sumII, total, grade };
 }
 
 /* ==================== HELPER ==================== */
+var SCRIPT_LOCK_DEPTH_ = 0;
+function withScriptLock_(fn, waitMs) {
+  if (SCRIPT_LOCK_DEPTH_ > 0) {
+    return fn();
+  }
+  const lock = LockService.getScriptLock();
+  const acquired = lock.tryLock(waitMs || 25000);
+  if (!acquired) {
+    throw new Error('Hệ thống đang bận xử lý nhiều phiếu gửi cùng lúc. Vui lòng đợi vài giây rồi thử lại.');
+  }
+  SCRIPT_LOCK_DEPTH_ = 1;
+  try {
+    const result = fn();
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    SCRIPT_LOCK_DEPTH_ = 0;
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+
+function assertExpectedEmail_(payload, sessionEmail) {
+  if (!payload || !payload.expectedEmail) return;
+  const expected = String(payload.expectedEmail || '').trim().toLowerCase();
+  const actual = String(sessionEmail || '').trim().toLowerCase();
+  if (expected && actual && expected !== actual) {
+    throw new Error('Phiên đăng nhập đã thay đổi sang tài khoản khác. Vui lòng tải lại trang trước khi gửi phiếu để tránh ghi nhầm dữ liệu.');
+  }
+}
+
+function replaceScoresForUserPeriod_(sh, email, period, rowsToSave) {
+  if (!sh) return;
+  const targetEm = String(email || '').trim().toLowerCase();
+  const targetPeriod = String(period || '').trim();
+  const incoming = Array.isArray(rowsToSave) ? rowsToSave : [];
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) {
+    if (incoming.length > 0) {
+      sh.getRange(2, 1, incoming.length, incoming[0].length).setValues(incoming);
+    }
+    return;
+  }
+  const numCols = Math.max(sh.getLastColumn(), incoming.length ? incoming[0].length : 19);
+  const existing = sh.getRange(2, 1, lastRow - 1, numCols).getValues();
+  const kept = [];
+  for (let i = 0; i < existing.length; i++) {
+    const row = existing[i];
+    const isTarget =
+      String(row[1] || '').trim().toLowerCase() === targetEm &&
+      String(row[2] || '').trim() === targetPeriod;
+    const hasAnyData = row.some(function(v) { return v !== ''; });
+    if (!isTarget && hasAnyData) {
+      kept.push(row);
+    }
+  }
+  const normalizedIncoming = incoming.map(function(r) {
+    if (r.length === numCols) return r;
+    const copy = r.slice(0, numCols);
+    while (copy.length < numCols) copy.push('');
+    return copy;
+  });
+  const nextData = kept.concat(normalizedIncoming);
+  if (nextData.length > 0) {
+    sh.getRange(2, 1, nextData.length, numCols).setValues(nextData);
+  }
+  if (existing.length > nextData.length) {
+    sh.getRange(2 + nextData.length, 1, existing.length - nextData.length, numCols).clearContent();
+  }
+}
 function isValidSchoolEmail_(email) {
   const em = String(email || '').trim().toLowerCase();
   if (!em) return false;
@@ -1365,17 +1471,21 @@ function findUserRow_(sh, email) {
 }
 function findSubmissionRow_(sh, email, period) {
   if (!sh || sh.getLastRow() < 2) return -1;
+  const targetEm = String(email || '').trim().toLowerCase();
+  const targetPeriod = String(period || '').trim();
   const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
   for (let i = 0; i < vals.length; i++) {
-    if (String(vals[i][0]).trim().toLowerCase() === email && String(vals[i][1]) === String(period)) return i + 2;
+    if (String(vals[i][0] || '').trim().toLowerCase() === targetEm && String(vals[i][1] || '').trim() === targetPeriod) return i + 2;
   }
   return -1;
 }
 function deleteRowsByEmailPeriod_(sh, email, period, colEmail, colPeriod) {
   if (!sh || sh.getLastRow() < 2) return;
+  const targetEm = String(email || '').trim().toLowerCase();
+  const targetPeriod = String(period || '').trim();
   const vals = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(colEmail, colPeriod)).getValues();
   for (let i = vals.length - 1; i >= 0; i--) {
-    if (String(vals[i][colEmail - 1]).trim().toLowerCase() === email && String(vals[i][colPeriod - 1]) === String(period)) {
+    if (String(vals[i][colEmail - 1] || '').trim().toLowerCase() === targetEm && String(vals[i][colPeriod - 1] || '').trim() === targetPeriod) {
       sh.deleteRow(i + 2);
     }
   }

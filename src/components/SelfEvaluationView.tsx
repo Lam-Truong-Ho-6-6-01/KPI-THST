@@ -67,6 +67,7 @@ interface SelfEvaluationViewProps {
   onWithdraw: (period: string) => void;
   onOpenPL3: (email: string, periodCode: string) => void;
   onManagePeriods?: () => void;
+  isSaving?: boolean;
 }
 
 export function SelfEvaluationView({
@@ -80,6 +81,7 @@ export function SelfEvaluationView({
   onWithdraw,
   onOpenPL3,
   onManagePeriods,
+  isSaving = false,
 }: SelfEvaluationViewProps) {
   const defaultPositionId = useMemo(
     () => resolvePositionId(user.Khung, user.VaiTro),
@@ -884,8 +886,9 @@ export function SelfEvaluationView({
             {status === 'Chờ xác nhận' && (
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={() => onWithdraw(selectedPeriod)}
-                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-3.5 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-3.5 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <RotateCcw className="h-4 w-4" />
                 Rút lại phiếu
@@ -896,8 +899,9 @@ export function SelfEvaluationView({
               <>
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => handleSave(false)}
-                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Save className="h-4 w-4" />
                   Lưu nháp
@@ -905,27 +909,30 @@ export function SelfEvaluationView({
                 {!confirmSubmit ? (
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={() => setConfirmSubmit(true)}
-                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-800"
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Send className="h-4 w-4" />
-                    Gửi đánh giá
+                    {isSaving ? 'Đang gửi...' : 'Gửi đánh giá'}
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={() => setConfirmSubmit(false)}
-                      className="h-9 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="h-9 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Hủy
                     </button>
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={() => handleSave(true)}
-                      className="h-9 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      className="h-9 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Xác nhận gửi
+                      {isSaving ? 'Đang gửi...' : 'Xác nhận gửi'}
                     </button>
                   </div>
                 )}

@@ -184,7 +184,7 @@ export interface GasSyncResult {
 /**
  * Gọi Google Apps Script Web App bằng POST text/plain để tránh lỗi CORS preflight.
  */
-export async function gasCall<T = { ok: boolean; message?: string }>(
+export async function gasCall<T = { ok: boolean; message?: string; retryable?: boolean }>(
   action: string,
   body: Record<string, unknown> = {},
   token?: string
@@ -193,25 +193,44 @@ export async function gasCall<T = { ok: boolean; message?: string }>(
     throw new Error('Chưa cấu hình địa chỉ API Google Apps Script (VITE_GAS_API_URL).');
   }
   const activeToken = token !== undefined ? token : getGasToken();
-  const res = await fetch(GAS_API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    redirect: 'follow',
-    body: JSON.stringify({
-      action,
-      token: activeToken,
-      ...body,
-    }),
-  });
+  const maxRetries = 2;
 
-  const text = await res.text();
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error(
-      'Máy chủ Apps Script chưa trả về JSON. Hãy chắc chắn bạn đã dán Code.gs mới và Deploy với quyền "Anyone".'
-    );
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
+      body: JSON.stringify({
+        action,
+        token: activeToken,
+        ...body,
+      }),
+    });
+
+    const text = await res.text();
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new Error(
+        'Máy chủ Apps Script chưa trả về JSON. Hãy chắc chắn bạn đã dán Code.gs mới và Deploy với quyền "Anyone".'
+      );
+    }
+
+    const isBusy =
+      parsed?.ok === false &&
+      (parsed?.retryable === true ||
+        String(parsed?.message || '').includes('đang bận xử lý nhiều phiếu'));
+    if (isBusy && attempt < maxRetries) {
+      const waitMs = 700 + Math.floor(Math.random() * 700);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      continue;
+    }
+
+    return parsed as T;
   }
+
+  throw new Error('Hệ thống đang bận xử lý nhiều phiếu gửi cùng lúc. Vui lòng thử lại sau vài giây.');
 }
 
 export async function gasSyncAll(periodCode?: string, token?: string): Promise<GasSyncResult> {
