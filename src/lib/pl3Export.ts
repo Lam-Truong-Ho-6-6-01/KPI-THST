@@ -76,9 +76,13 @@ export function buildPL3DocumentHtml(
     ? p2
         .map((r) => {
           const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+          const periodsInfo =
+            r.SoDuocGiao > 0
+              ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
+              : '';
           return `<tr>
             <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
-            <td>${escHtml(meta.title)}</td>
+            <td>${escHtml(meta.title)}${periodsInfo}</td>
             <td style="text-align:center">${r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
             <td style="text-align:right">${fmtNum(r.Diem, 1)}</td>

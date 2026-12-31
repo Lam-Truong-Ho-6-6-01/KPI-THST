@@ -97,7 +97,14 @@ export function SubmissionDetailModal({
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">
                       {r.MaTieuChi}
                     </td>
-                    <td className="px-3 py-2 text-slate-900">{meta.title}</td>
+                    <td className="px-3 py-2 text-slate-900">
+                      <div>{meta.title}</div>
+                      {r.Phan === 'II' && r.SoDuocGiao > 0 && (
+                        <div className="mt-0.5 text-[11px] tabular-nums text-blue-700">
+                          Số tiết: {fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/{fmtNum(r.SoDuocGiao, 0)} tiết/tuần
+                        </div>
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-center tabular-nums text-slate-600">
                       {r.Phan === 'II' && !r.CoPhatSinh ? 'KPS' : fmtNum(meta.maxPoints, 0)}
                     </td>

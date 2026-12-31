@@ -1271,9 +1271,12 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
     const score = active ? (effMax * finalCoef) : 0;
     if (it.section === 'I') sumI += score; else sumII += score;
 
+    const assigned = Number(it.assigned || 0);
+    const completed = Number(it.completed || 0);
+    const rateVal = assigned > 0 ? round2_((completed / assigned) * 100) : '';
     rowsToSave.push([
       now, email, payload.period, it.section, it.code, active,
-      0, 0, '',
+      assigned, completed, rateVal,
       round2_(baseCoef), '', 0, 0, round2_(finalCoef),
       String(it.evidence || '').trim(), '',
       '', String(it.note || '').trim(), round2_(score)

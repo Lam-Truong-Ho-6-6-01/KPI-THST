@@ -59,6 +59,20 @@ export function fmtNum(n: number | undefined, decimals = 1): string {
   return Number(n || 0).toFixed(decimals).replace('.', ',');
 }
 
+export const MIN_TEACHING_PERIODS_PER_WEEK = 24;
+
+export function calcTeachingPeriodsCoef(
+  completed: number,
+  minPeriods: number = MIN_TEACHING_PERIODS_PER_WEEK
+): number {
+  const done = Math.max(0, Number(completed) || 0);
+  const req = Math.max(1, Number(minPeriods) || MIN_TEACHING_PERIODS_PER_WEEK);
+  if (done <= 0) return 0;
+  if (done > req) return 1.0;
+  if (Math.abs(done - req) < 0.001) return SCORING_CONFIG.specificDefaultCoefficient;
+  return round2(clamp((done / req) * SCORING_CONFIG.specificDefaultCoefficient, 0, SCORING_CONFIG.specificDefaultCoefficient));
+}
+
 export function formatNow(): string {
   const d = new Date();
   const pad = (x: number) => String(x).padStart(2, '0');
@@ -241,9 +255,9 @@ export function buildScoreRecords(
       Phan: it.section,
       MaTieuChi: it.code,
       CoPhatSinh: it.section === 'I' ? true : it.active,
-      SoDuocGiao: 0,
-      SoHoanThanh: 0,
-      TyLeDat: '',
+      SoDuocGiao: it.assigned || 0,
+      SoHoanThanh: it.completed || 0,
+      TyLeDat: it.assigned > 0 ? round2(((it.completed || 0) / it.assigned) * 100) : '',
       HeSoCoBan: round2(res.baseCoef),
       LoaiVuot: '',
       NgaySom: 0,

@@ -393,8 +393,8 @@ export default function App() {
             ? commonMax.get(r.MaTieuChi) || 0
             : taskMax.get(r.MaTieuChi) || 0,
         active: r.Phan === 'I' ? true : r.CoPhatSinh,
-        assigned: 0,
-        completed: 0,
+        assigned: r.SoDuocGiao || 0,
+        completed: r.SoHoanThanh || 0,
         coefficient: r.HeSoChot || r.HeSoCoBan,
         evidence: r.MinhChung,
         bonusType: '',

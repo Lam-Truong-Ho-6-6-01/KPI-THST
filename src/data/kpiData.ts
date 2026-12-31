@@ -371,7 +371,8 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
       {
         code: '4.1',
         title: 'Thực hiện chương trình & Lịch báo giảng',
-        description: 'Giảng dạy đủ số tiết, đúng phân phối chương trình, không cắt xén nội dung.',
+        description:
+          'Giảng dạy đủ số tiết theo quy định (tối thiểu 24 tiết/tuần), đúng phân phối chương trình, không cắt xén nội dung.',
         max_score: 14,
         default_coefficient: 0.9,
         default_score: 12.6,

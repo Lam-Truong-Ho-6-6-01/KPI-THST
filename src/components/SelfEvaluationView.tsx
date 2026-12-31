@@ -21,7 +21,9 @@ import {
   resolvePositionId,
 } from '../data/kpiData';
 import {
+  MIN_TEACHING_PERIODS_PER_WEEK,
   buildScoreRecords,
+  calcTeachingPeriodsCoef,
   computeEvaluation,
   fmtNum,
   formatPeriodLabel,
@@ -121,14 +123,30 @@ export function SelfEvaluationView({
 
     const specificItems: EvaluationDraftItem[] = group.items.map((t) => {
       const sv = map[t.code];
-      const coefNum = sv ? sv.HeSoChot || sv.HeSoCoBan : t.default_coefficient;
+      const isTeacherPeriods = pos === 'giao_vien_tieu_hoc' && t.code === '4.1';
+      const hasSavedPeriods = Boolean(sv && (sv.SoDuocGiao > 0 || sv.SoHoanThanh > 0));
+      const assigned = isTeacherPeriods
+        ? sv && sv.SoDuocGiao > 0
+          ? sv.SoDuocGiao
+          : MIN_TEACHING_PERIODS_PER_WEEK
+        : 0;
+      const completed = isTeacherPeriods
+        ? hasSavedPeriods
+          ? sv!.SoHoanThanh
+          : MIN_TEACHING_PERIODS_PER_WEEK
+        : 0;
+      const coefNum = sv
+        ? sv.HeSoChot || sv.HeSoCoBan
+        : isTeacherPeriods
+          ? calcTeachingPeriodsCoef(completed, assigned)
+          : t.default_coefficient;
       return {
         section: 'II',
         code: t.code,
         maxPoints: t.max_score,
         active: sv ? sv.CoPhatSinh : true,
-        assigned: 0,
-        completed: 0,
+        assigned,
+        completed,
         coefficient: Number(coefNum).toFixed(2).replace('.', ','),
         evidence: sv ? sv.MinhChung : '',
         bonusType: '',
@@ -181,7 +199,18 @@ export function SelfEvaluationView({
         ? SCORING_CONFIG.commonDefaultCoefficient.toFixed(2).replace('.', ',')
         : SCORING_CONFIG.specificDefaultCoefficient.toFixed(2).replace('.', ',');
     setItems((prev) =>
-      prev.map((it) => (it.section === section ? { ...it, coefficient: defVal } : it))
+      prev.map((it) => {
+        if (it.section !== section) return it;
+        if (section === 'II' && positionId === 'giao_vien_tieu_hoc' && it.code === '4.1') {
+          return {
+            ...it,
+            assigned: MIN_TEACHING_PERIODS_PER_WEEK,
+            completed: MIN_TEACHING_PERIODS_PER_WEEK,
+            coefficient: defVal,
+          };
+        }
+        return { ...it, coefficient: defVal };
+      })
     );
     setFeedback({
       type: 'ok',
@@ -593,6 +622,77 @@ export function SelfEvaluationView({
                     </div>
                   </div>
                 </div>
+
+                {/* Teaching periods input & auto-grading for primary teacher criterion 4.1 */}
+                {positionId === 'giao_vien_tieu_hoc' && task.code === '4.1' && it.active && (() => {
+                  const minReq = it.assigned > 0 ? it.assigned : MIN_TEACHING_PERIODS_PER_WEEK;
+                  const done = Math.max(0, Number(it.completed) || 0);
+                  const pct = minReq > 0 ? (done / minReq) * 100 : 0;
+                  const diff = Number((done - minReq).toFixed(1));
+                  const autoCoef = calcTeachingPeriodsCoef(done, minReq);
+                  const autoCoefStr = autoCoef.toFixed(2).replace('.', ',');
+                  const manualOverride = Math.abs(currentCoef - autoCoef) > 0.005;
+                  const doneDecimals = done % 1 !== 0 ? 1 : 0;
+
+                  const handlePeriodsChange = (rawVal: string) => {
+                    const parsed = rawVal === '' ? 0 : Math.max(0, toNum(rawVal));
+                    const nextCoef = calcTeachingPeriodsCoef(parsed, minReq);
+                    updateItem(task.code, {
+                      assigned: minReq,
+                      completed: parsed,
+                      coefficient: nextCoef.toFixed(2).replace('.', ','),
+                    });
+                  };
+
+                  return (
+                    <div className="mt-3 flex flex-col gap-2 rounded-lg border border-blue-200 bg-blue-50/50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800">
+                          Số tiết thực dạy / tuần
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.5}
+                            disabled={locked}
+                            value={it.completed}
+                            onChange={(e) => handlePeriodsChange(e.target.value)}
+                            className="h-8 w-20 rounded-md border border-blue-300 bg-white px-2 text-center font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                          />
+                        </label>
+                        <span className="text-xs text-slate-600">
+                          / tối thiểu <strong className="tabular-nums text-slate-900">{minReq}</strong> tiết/tuần
+                          {' · '}
+                          <strong className="tabular-nums text-slate-900">{fmtNum(pct, 1)}%</strong>
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {diff > 0 ? (
+                          <span className="font-medium text-emerald-700">
+                            Vượt +{fmtNum(diff, diff % 1 !== 0 ? 1 : 0)} tiết → tự chấm hệ số {autoCoefStr}
+                          </span>
+                        ) : diff === 0 ? (
+                          <span className="font-medium text-blue-700">
+                            Đạt định mức {fmtNum(done, doneDecimals)}/{minReq} tiết → tự chấm hệ số {autoCoefStr}
+                          </span>
+                        ) : (
+                          <span className={`font-medium ${autoCoef < SCORING_CONFIG.minCriterionForExcellent ? 'text-rose-700' : 'text-amber-700'}`}>
+                            Thiếu {fmtNum(Math.abs(diff), Math.abs(diff) % 1 !== 0 ? 1 : 0)} tiết → tự chấm hệ số {autoCoefStr}
+                          </span>
+                        )}
+                        {manualOverride && !locked && (
+                          <button
+                            type="button"
+                            onClick={() => updateItem(task.code, { coefficient: autoCoefStr })}
+                            className="whitespace-nowrap rounded border border-blue-300 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
+                          >
+                            Chấm lại ({autoCoefStr})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Controls row */}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
