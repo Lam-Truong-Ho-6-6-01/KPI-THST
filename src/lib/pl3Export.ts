@@ -41,6 +41,40 @@ export function formatRolePosition(vaiTro?: string, posLabel?: string): string {
   return `${r} (${p})`;
 }
 
+export function isVicePrincipalUser(u?: Pick<KpiUser, 'Khung' | 'VaiTro'> | null): boolean {
+  if (!u) return false;
+  const khung = String(u.Khung || '').trim();
+  if (khung === 'pho_hieu_truong' || khung.toUpperCase() === 'B') return true;
+  const role = String(u.VaiTro || '').toUpperCase();
+  return (
+    role.includes('PHÓ HIỆU TRƯỞNG') ||
+    role.includes('PHO_HIEU_TRUONG') ||
+    role.includes('PHT')
+  );
+}
+
+export function isVicePrincipalApprover(
+  approverName?: string | null,
+  users?: KpiUser[]
+): boolean {
+  const name = String(approverName || '').trim().toLowerCase();
+  if (!name) return false;
+  if (
+    name.includes('phó hiệu trưởng') ||
+    name.includes('pho_hieu_truong') ||
+    /\bpht\b/i.test(name)
+  ) {
+    return true;
+  }
+  if (!Array.isArray(users) || users.length === 0) return false;
+  const matched = users.find(
+    (u) =>
+      String(u.HoTen || '').trim().toLowerCase() === name ||
+      String(u.Email || '').trim().toLowerCase() === name
+  );
+  return isVicePrincipalUser(matched);
+}
+
 export function getCriterionMeta(
   section: 'I' | 'II',
   code: string,
@@ -92,9 +126,14 @@ export function buildPL3DocumentHtml(
   user: KpiUser,
   period: KpiPeriod,
   submission: SubmissionRecord | null,
-  scores: ScoreRecord[]
+  scores: ScoreRecord[],
+  options?: { users?: KpiUser[]; signedByVicePrincipal?: boolean }
 ): string {
   const sub = submission;
+  const signedByVice =
+    options?.signedByVicePrincipal !== undefined
+      ? options.signedByVicePrincipal
+      : isVicePrincipalApprover(sub?.NguoiPheDuyet, options?.users);
   const sortScores = (list: ScoreRecord[]) =>
     [...list].sort((a, b) => compareCriterionCode(a.MaTieuChi, b.MaTieuChi));
   const p1 = sortScores(scores.filter((x) => x.Phan === 'I'));
@@ -197,7 +236,11 @@ export function buildPL3DocumentHtml(
       <tr>
         <td style="width:33%;border:0;vertical-align:top"><b>NGƯỜI TỰ ĐÁNH GIÁ</b><br><i style="font-size:11pt">(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escHtml(user.HoTen)}</b></td>
         <td style="width:33%;border:0;vertical-align:top"><b>${escHtml(roleTitle)} XÁC NHẬN</b><br><i style="font-size:11pt">(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escHtml(sub?.NguoiXacNhan || '')}</b></td>
-        <td style="width:34%;border:0;vertical-align:top"><b>HIỆU TRƯỞNG PHÊ DUYỆT</b><br><i style="font-size:11pt">(Ký, đóng dấu)</i><br><br><br><br><b>${escHtml(sub?.NguoiPheDuyet || '')}</b></td>
+        <td style="width:34%;border:0;vertical-align:top">${
+          signedByVice
+            ? '<b>KT. HIỆU TRƯỞNG</b><br><b>PHÓ HIỆU TRƯỞNG</b>'
+            : '<b>HIỆU TRƯỞNG PHÊ DUYỆT</b>'
+        }<br><i style="font-size:11pt">(Ký, đóng dấu)</i><br><br><br><br><b>${escHtml(sub?.NguoiPheDuyet || '')}</b></td>
       </tr>
     </table>
   </div>`;
@@ -207,9 +250,10 @@ export function downloadPL3Word(
   user: KpiUser,
   period: KpiPeriod,
   submission: SubmissionRecord | null,
-  scores: ScoreRecord[]
+  scores: ScoreRecord[],
+  options?: { users?: KpiUser[]; signedByVicePrincipal?: boolean }
 ): void {
-  const body = buildPL3DocumentHtml(user, period, submission, scores);
+  const body = buildPL3DocumentHtml(user, period, submission, scores, options);
   const html = `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>

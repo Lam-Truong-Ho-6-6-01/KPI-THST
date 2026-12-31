@@ -1355,6 +1355,7 @@ export default function App() {
       {pl3Target && pl3User && pl3Period && (
         <PL3Modal
           user={pl3User}
+          users={store.users}
           period={pl3Period}
           submission={pl3Submission}
           scores={pl3Scores}

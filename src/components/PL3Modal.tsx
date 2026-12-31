@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
 import { compareCriterionCode, fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
-import { downloadPL3Word, formatRolePosition, getCriterionMeta } from '../lib/pl3Export';
+import {
+  downloadPL3Word,
+  formatRolePosition,
+  getCriterionMeta,
+  isVicePrincipalApprover,
+} from '../lib/pl3Export';
 import { ORG_INFO, getPositionGroup } from '../data/kpiData';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
 interface PL3ModalProps {
   user: KpiUser;
+  users?: KpiUser[];
   period: KpiPeriod;
   submission: SubmissionRecord | null;
   scores: ScoreRecord[];
@@ -16,21 +22,32 @@ interface PL3ModalProps {
 
 export function PL3Modal({
   user,
+  users,
   period,
   submission,
   scores,
   onClose,
   onSavePartIV,
 }: PL3ModalProps) {
+  const autoSignedByVice = isVicePrincipalApprover(submission?.NguoiPheDuyet, users);
   const [giaiTrinh, setGiaiTrinh] = useState(submission?.PhanIV_GiaiTrinh ?? '');
   const [kienNghi, setKienNghi] = useState(submission?.PhanIV_KienNghi ?? '');
+  const [signedByVicePrincipal, setSignedByVicePrincipal] = useState<boolean>(autoSignedByVice);
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
     setGiaiTrinh(submission?.PhanIV_GiaiTrinh ?? '');
     setKienNghi(submission?.PhanIV_KienNghi ?? '');
+    setSignedByVicePrincipal(isVicePrincipalApprover(submission?.NguoiPheDuyet, users));
     setMsg('');
-  }, [submission?.Email, submission?.MaKy, submission?.PhanIV_GiaiTrinh, submission?.PhanIV_KienNghi]);
+  }, [
+    submission?.Email,
+    submission?.MaKy,
+    submission?.PhanIV_GiaiTrinh,
+    submission?.PhanIV_KienNghi,
+    submission?.NguoiPheDuyet,
+    users,
+  ]);
 
   const p1 = [...scores.filter((x) => x.Phan === 'I')].sort((a, b) =>
     compareCriterionCode(a.MaTieuChi, b.MaTieuChi)
@@ -76,7 +93,10 @@ export function PL3Modal({
           PhanIV_KienNghi: kienNghi.trim(),
         }
       : null;
-    downloadPL3Word(user, period, mergedSub, scores);
+    downloadPL3Word(user, period, mergedSub, scores, {
+      users,
+      signedByVicePrincipal,
+    });
   };
 
   return (
@@ -150,23 +170,34 @@ export function PL3Modal({
               />
             </label>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleSavePartIV}
-              className="h-8 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Lưu Phần IV & cập nhật xem trước
-            </button>
-            {msg && (
-              <span
-                className={`text-xs font-medium ${
-                  submission ? 'text-emerald-700' : 'text-rose-700'
-                }`}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSavePartIV}
+                className="h-8 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
-                {msg}
-              </span>
-            )}
+                Lưu Phần IV & cập nhật xem trước
+              </button>
+              {msg && (
+                <span
+                  className={`text-xs font-medium ${
+                    submission ? 'text-emerald-700' : 'text-rose-700'
+                  }`}
+                >
+                  {msg}
+                </span>
+              )}
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={signedByVicePrincipal}
+                onChange={(e) => setSignedByVicePrincipal(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+              />
+              Phó Hiệu trưởng ký thay (KT. HIỆU TRƯỞNG)
+            </label>
           </div>
         </div>
 
@@ -386,7 +417,15 @@ export function PL3Modal({
                   <strong>{submission?.NguoiXacNhan || ''}</strong>
                 </td>
                 <td className="w-[34%] align-top">
-                  <strong>HIỆU TRƯỞNG PHÊ DUYỆT</strong>
+                  {signedByVicePrincipal ? (
+                    <>
+                      <strong>KT. HIỆU TRƯỞNG</strong>
+                      <br />
+                      <strong>PHÓ HIỆU TRƯỞNG</strong>
+                    </>
+                  ) : (
+                    <strong>HIỆU TRƯỞNG PHÊ DUYỆT</strong>
+                  )}
                   <br />
                   <i className="text-[11pt]">(Ký, đóng dấu)</i>
                   <div className="h-16" />
