@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
 import { getPositionLabel } from '../data/kpiData';
+import { isTeamLeadUser } from '../lib/auth';
 import { fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -91,7 +92,13 @@ export function SubmissionDetailModal({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {scores.map((r) => {
-                const meta = getCriterionMeta(r.Phan, r.MaTieuChi, user.Khung, user.VaiTro);
+                const meta = getCriterionMeta(
+                  r.Phan,
+                  r.MaTieuChi,
+                  user.Khung,
+                  user.VaiTro,
+                  isTeamLeadUser(user)
+                );
                 return (
                   <tr key={`${r.Phan}-${r.MaTieuChi}`} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">

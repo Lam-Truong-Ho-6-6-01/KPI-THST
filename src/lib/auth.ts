@@ -111,6 +111,25 @@ export function canManagePeriods(user?: KpiUser | null): boolean {
   return canAccessAccountPermissionsPage(user);
 }
 
+/** Kiểm tra người dùng có phải là Tổ trưởng (có quyền xác nhận tổ, không phải Admin/HT/PHT). */
+export function isTeamLeadUser(user?: KpiUser | null): boolean {
+  if (!user) return false;
+  const perms = resolvePermissions(user);
+  if (!perms.canReview) return false;
+  if (perms.isAdmin || perms.canApprove || perms.canManageUsers) return false;
+  const r = String(user.VaiTro || '').toUpperCase();
+  const isSchoolWide =
+    r.includes('ADMIN') ||
+    r.includes('QUẢN TRỊ') ||
+    r.includes('QUAN_TRI') ||
+    r.includes('HIỆU TRƯỞNG') ||
+    r.includes('HIEU_TRUONG') ||
+    r.includes('PHÓ HIỆU TRƯỞNG') ||
+    r.includes('PHO_HIEU_TRUONG') ||
+    r.includes('PHT');
+  return !isSchoolWide;
+}
+
 export function getSessionEmail(): string | null {
   try {
     return localStorage.getItem(SESSION_KEY);

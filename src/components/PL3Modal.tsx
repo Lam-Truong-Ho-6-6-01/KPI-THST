@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
+import { isTeamLeadUser } from '../lib/auth';
 import { fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
 import { downloadPL3Word, getCriterionMeta } from '../lib/pl3Export';
 import { ORG_INFO, getPositionLabel } from '../data/kpiData';
@@ -273,11 +274,25 @@ export function PL3Modal({
                 </tr>
               ) : (
                 p2.map((r) => {
-                  const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+                  const meta = getCriterionMeta(
+                    'II',
+                    r.MaTieuChi,
+                    user.Khung,
+                    user.VaiTro,
+                    isTeamLeadUser(user)
+                  );
                   return (
                     <tr key={r.MaTieuChi}>
                       <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
-                      <td className="border border-black px-2 py-1">{meta.title}</td>
+                      <td className="border border-black px-2 py-1">
+                        {meta.title}
+                        {r.SoDuocGiao > 0 && (
+                          <div className="text-[11px] italic">
+                            ({fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/
+                            {fmtNum(r.SoDuocGiao, 0)} tiết/tuần)
+                          </div>
+                        )}
+                      </td>
                       <td className="border border-black px-2 py-1 text-center">
                         {r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}
                       </td>

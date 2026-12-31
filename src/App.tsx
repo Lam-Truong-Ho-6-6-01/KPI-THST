@@ -17,6 +17,7 @@ import {
   canManagePeriods,
   createCredentialPair,
   getSessionEmail,
+  isTeamLeadUser,
   resolvePermissions,
   setSessionEmail,
 } from './lib/auth';
@@ -383,7 +384,11 @@ export default function App() {
     if (!currentUser) return;
     if (connected) {
       const commonMax = new Map(COMMON_CRITERIA.map((c) => [c.MaTieuChi, c.DiemToiDa]));
-      const posGroup = getPositionGroup(payload.positionId, currentUser.VaiTro);
+      const posGroup = getPositionGroup(
+        payload.positionId,
+        currentUser.VaiTro,
+        isTeamLeadUser(currentUser)
+      );
       const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
       const taskReqEv = new Map(
         posGroup.items.map((t) => [t.code, t.require_evidence !== false])

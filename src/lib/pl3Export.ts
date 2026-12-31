@@ -1,5 +1,6 @@
 import { COMMON_CRITERIA, ORG_INFO, getPositionGroup, getPositionLabel } from '../data/kpiData';
 import type { KhungCode, KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
+import { isTeamLeadUser } from './auth';
 import { fmtNum, formatPeriodLabel } from './kpiEngine';
 
 function escHtml(s: unknown): string {
@@ -23,7 +24,8 @@ export function getCriterionMeta(
   section: 'I' | 'II',
   code: string,
   positionOrKhung?: KhungCode | string | null,
-  vaiTro?: string | null
+  vaiTro?: string | null,
+  isTeamLead = false
 ) {
   if (section === 'I') {
     const found = COMMON_CRITERIA.find((c) => c.MaTieuChi === code);
@@ -33,7 +35,7 @@ export function getCriterionMeta(
       requireEvidence: false,
     };
   }
-  const posGroup = getPositionGroup(positionOrKhung, vaiTro);
+  const posGroup = getPositionGroup(positionOrKhung, vaiTro, isTeamLead);
   let found = posGroup.items.find((t) => t.code === code);
   if (!found) {
     const legacyMatch = /^(?:A|B|Đ|KT)\.(\d+)$/.exec(code);
@@ -80,10 +82,11 @@ export function buildPL3DocumentHtml(
         .join('')
     : `<tr><td colspan="5" style="text-align:center"><i>Chưa lưu điểm Phần I</i></td></tr>`;
 
+  const teamLead = isTeamLeadUser(user);
   const rowsII = p2.length
     ? p2
         .map((r) => {
-          const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+          const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro, teamLead);
           const periodsInfo =
             r.SoDuocGiao > 0
               ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`

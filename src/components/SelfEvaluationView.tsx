@@ -20,6 +20,7 @@ import {
   getPositionGroup,
   resolvePositionId,
 } from '../data/kpiData';
+import { isTeamLeadUser } from '../lib/auth';
 import {
   MIN_TEACHING_PERIODS_PER_WEEK,
   buildScoreRecords,
@@ -91,13 +92,15 @@ export function SelfEvaluationView({
     setPositionId(defaultPositionId);
   }, [defaultPositionId, user.Email]);
 
+  const isTeamLead = useMemo(() => isTeamLeadUser(user), [user]);
+
   const positionGroup = useMemo(
-    () => getPositionGroup(positionId, user.VaiTro),
-    [positionId, user.VaiTro]
+    () => getPositionGroup(positionId, user.VaiTro, isTeamLead),
+    [positionId, user.VaiTro, isTeamLead]
   );
 
   const buildInitialItems = (pos: PositionId): EvaluationDraftItem[] => {
-    const group = getPositionGroup(pos, user.VaiTro);
+    const group = getPositionGroup(pos, user.VaiTro, isTeamLead);
     const map: Record<string, ScoreRecord> = {};
     for (const r of savedScores) map[r.MaTieuChi] = r;
 
@@ -191,7 +194,7 @@ export function SelfEvaluationView({
     setFeedback(null);
     setConfirmSubmit(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user.Email, selectedPeriod, submission?.TrangThai, submission?.UpdatedAt, positionId]);
+  }, [user.Email, selectedPeriod, submission?.TrangThai, submission?.UpdatedAt, positionId, isTeamLead]);
 
   const status: SubmissionStatus = submission?.TrangThai ?? 'Nháp';
   const locked =
@@ -564,6 +567,11 @@ export function SelfEvaluationView({
             <p className="mt-0.5 text-xs text-slate-500">
               Tối đa 70,0 điểm · Mặc định hệ số 0,85 (59,5đ) · Bắt buộc link Google Drive/Docs khi gửi đánh giá
             </p>
+            {positionId === 'giao_vien_tieu_hoc' && isTeamLead && (
+              <p className="mt-1 text-xs font-medium text-blue-700">
+                Vai trò Tổ trưởng: đã chuyển 3đ từ mục 4.1 (còn 9đ) sang mục 4.10 · Công tác Tổ trưởng chuyên môn (3đ).
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!locked && (

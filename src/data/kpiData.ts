@@ -370,7 +370,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
     items: [
       {
         code: '4.1',
-        title: 'Thực hiện chương trình & Lịch báo giảng',
+        title: 'Kế hoạch giảng dạy',
         description:
           'Giảng dạy đủ số tiết theo quy định (tối thiểu 24 tiết/tuần), đúng phân phối chương trình, không cắt xén nội dung.',
         max_score: 12,
@@ -407,8 +407,9 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
       },
       {
         code: '4.5',
-        title: 'Đổi mới phương pháp & Ứng dụng CNTT/STEM',
-        description: 'Sử dụng hiệu quả thiết bị dạy học, học liệu số, bài giảng điện tử trong tiết dạy.',
+        title: 'Ứng dụng CNTT/STEM, Năng lực số và An toàn mạng trong giáo dục',
+        description:
+          'Sử dụng hiệu quả thiết bị dạy học, học liệu số, bài giảng điện tử; tích hợp năng lực số và giáo dục an toàn mạng cho học sinh.',
         max_score: 6,
         default_coefficient: 0.85,
         default_score: 5.1,
@@ -1201,9 +1202,42 @@ export function resolvePositionId(khung?: KhungCode | string | null, vaiTro?: st
   return 'giao_vien_tieu_hoc';
 }
 
-export function getPositionGroup(khung?: KhungCode | string | null, vaiTro?: string | null): PositionGroup {
+export const TEAM_LEAD_CRITERION = {
+  code: '4.10',
+  title: 'Công tác Tổ trưởng chuyên môn',
+  description:
+    'Điều hành hoạt động tổ chuyên môn, kiểm tra hồ sơ giáo viên, tổ chức sinh hoạt tổ và xác nhận phiếu KPI của thành viên đúng hạn.',
+  max_score: 3,
+  default_coefficient: 0.85,
+  default_score: 2.55,
+  evidence: 'Kế hoạch tổ, biên bản sinh hoạt tổ, dữ liệu xác nhận phiếu KPI trên ứng dụng.',
+};
+
+export function getPositionGroup(
+  khung?: KhungCode | string | null,
+  vaiTro?: string | null,
+  isTeamLead = false
+): PositionGroup {
   const id = resolvePositionId(khung, vaiTro);
-  return SPECIFIC_POSITIONS.find((p) => p.position_id === id) || SPECIFIC_POSITIONS[0];
+  const base = SPECIFIC_POSITIONS.find((p) => p.position_id === id) || SPECIFIC_POSITIONS[0];
+  if (id === 'giao_vien_tieu_hoc' && isTeamLead) {
+    const adjustedItems = base.items.map((it) => {
+      if (it.code === '4.1') {
+        const nextMax = Math.max(0, it.max_score - TEAM_LEAD_CRITERION.max_score);
+        return {
+          ...it,
+          max_score: nextMax,
+          default_score: Math.round(nextMax * it.default_coefficient * 100) / 100,
+        };
+      }
+      return it;
+    });
+    return {
+      ...base,
+      items: [...adjustedItems, TEAM_LEAD_CRITERION],
+    };
+  }
+  return base;
 }
 
 export function getPositionLabel(khung?: KhungCode | string | null, vaiTro?: string | null): string {
