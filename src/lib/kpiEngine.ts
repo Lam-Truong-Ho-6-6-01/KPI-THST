@@ -220,13 +220,13 @@ export function computeEvaluation(
   workDays: number,
   totalWorkDays: number
 ) {
-  const targetMaxII = SCORING_CONFIG.specificMaxScore;
+  const scaleII = 1;
+  const teamLeadItem = items.find((i) => i.section === 'II' && i.isTeamLeadBonus);
+  const targetMaxII =
+    teamLeadItem && !teamLeadItem.active
+      ? Math.max(0, SCORING_CONFIG.specificMaxScore - Number(teamLeadItem.maxPoints || 0))
+      : SCORING_CONFIG.specificMaxScore;
   const targetMaxTotal = round1(SCORING_CONFIG.commonMaxScore + targetMaxII);
-
-  const activeSumII = items
-    .filter((i) => i.section === 'II' && i.active)
-    .reduce((sum, i) => sum + Number(i.maxPoints || 0), 0);
-  const scaleII = activeSumII > 0 ? targetMaxII / activeSumII : 1;
 
   let sumI = 0;
   let sumII = 0;
@@ -240,11 +240,7 @@ export function computeEvaluation(
   for (const it of items) {
     const active = it.section === 'I' ? true : it.active;
     const effMax =
-      it.section === 'II'
-        ? active
-          ? Number(it.maxPoints || 0) * scaleII
-          : 0
-        : it.maxPoints;
+      it.section === 'II' ? (active ? Number(it.maxPoints || 0) : 0) : Number(it.maxPoints || 0);
     const ev = it.evidence.trim();
 
     let baseCoef = 0;

@@ -706,17 +706,9 @@ export function SelfEvaluationView({
                       <span className="text-slate-300">·</span>
                       <span>{task.title}</span>
                       <span className="text-xs font-normal text-slate-500">
-                        {task.is_team_lead_bonus ? (
-                          `(cộng tối đa +${task.max_score}đ · chỉ dành cho Tổ trưởng)`
-                        ) : (
-                          <>
-                            (tối đa {task.max_score}đ
-                            {Math.abs(computed.scaleII - 1) > 0.001 && it.active
-                              ? ` · quy đổi ${fmtNum(res.effMax, 1)}đ`
-                              : ''}
-                            )
-                          </>
-                        )}
+                        {task.is_team_lead_bonus
+                          ? `(cộng tối đa +${task.max_score}đ · chỉ dành cho Tổ trưởng)`
+                          : `(tối đa ${task.max_score}đ)`}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-600">{task.description}</p>
@@ -890,7 +882,7 @@ export function SelfEvaluationView({
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
                     {task.is_team_lead_bonus
-                      ? 'Là Tổ trưởng chuyên môn (tối đa 3đ · không chọn vẫn quy đổi đủ 100đ)'
+                      ? 'Là Tổ trưởng chuyên môn (+3đ · không chọn tối đa 97đ)'
                       : 'Có phát sinh'}
                   </label>
 

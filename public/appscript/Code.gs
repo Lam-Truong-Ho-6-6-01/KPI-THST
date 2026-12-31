@@ -1282,12 +1282,12 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
       if (invalid.length) throw new Error('Link minh chứng phải là link Google Drive/Docs hợp lệ ở mục: ' + invalid.join(', '));
     }
 
-    const targetMaxII = 70;
-    const targetMaxTotal = 100;
-
-    const activeTasks = items.filter(it => it.section === 'II' && it.active);
-    const baseSumII = activeTasks.reduce((s, it) => s + Number(it.maxPoints || 0), 0);
-    const scaleII = (baseSumII > 0) ? (targetMaxII / baseSumII) : 1;
+    const scaleII = 1;
+    const teamLeadItem = items.find(it => it.section === 'II' && !!it.isTeamLeadBonus);
+    const targetMaxII = (teamLeadItem && !teamLeadItem.active)
+      ? Math.max(0, 70 - Number(teamLeadItem.maxPoints || 0))
+      : 70;
+    const targetMaxTotal = round1_(30 + targetMaxII);
 
     let sumI = 0, sumII = 0;
     let minCoef = 1;

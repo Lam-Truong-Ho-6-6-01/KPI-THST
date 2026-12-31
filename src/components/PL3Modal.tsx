@@ -58,8 +58,16 @@ export function PL3Modal({
   const posGroup = getPositionGroup(user.Khung, user.VaiTro);
   const posLabel = posGroup.position_name;
   const roleDisplay = formatRolePosition(user.VaiTro, posLabel);
-  const maxII = 70;
-  const maxTotal = 100;
+  const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+  const hasTeamLead = teamLeadDef
+    ? p2.some(
+        (r) =>
+          getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro).code === teamLeadDef.code &&
+          r.CoPhatSinh
+      )
+    : false;
+  const maxII = teamLeadDef && !hasTeamLead ? Math.max(0, 70 - teamLeadDef.max_score) : 70;
+  const maxTotal = 30 + maxII;
   const roleUpper = String(user.VaiTro || '').toUpperCase();
   const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
     ? 'PHÓ HIỆU TRƯỞNG'

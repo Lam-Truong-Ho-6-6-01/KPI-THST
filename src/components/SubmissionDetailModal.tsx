@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
-import { getPositionLabel } from '../data/kpiData';
+import { getPositionGroup, getPositionLabel } from '../data/kpiData';
 import { compareCriterionCode, fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -38,7 +38,18 @@ export function SubmissionDetailModal({
     onAction(action, comment.trim());
   };
 
-  const maxTotal = 100;
+  const posGroup = getPositionGroup(user.Khung, user.VaiTro);
+  const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+  const hasTeamLead = teamLeadDef
+    ? scores.some(
+        (r) =>
+          r.Phan === 'II' &&
+          getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro).code === teamLeadDef.code &&
+          r.CoPhatSinh
+      )
+    : false;
+  const maxII = teamLeadDef && !hasTeamLead ? Math.max(0, 70 - teamLeadDef.max_score) : 70;
+  const maxTotal = 30 + maxII;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-6">
