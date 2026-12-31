@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
-import { isTeamLeadUser } from '../lib/auth';
 import { fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
 import { downloadPL3Word, getCriterionMeta } from '../lib/pl3Export';
 import { ORG_INFO, getPositionLabel } from '../data/kpiData';
@@ -274,13 +273,15 @@ export function PL3Modal({
                 </tr>
               ) : (
                 p2.map((r) => {
-                  const meta = getCriterionMeta(
-                    'II',
-                    r.MaTieuChi,
-                    user.Khung,
-                    user.VaiTro,
-                    isTeamLeadUser(user)
-                  );
+                  const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+                  const teamLeadShift = p2.reduce((sum, x) => {
+                    const xm = getCriterionMeta('II', x.MaTieuChi, user.Khung, user.VaiTro);
+                    return xm.isTeamLeadBonus && x.CoPhatSinh ? sum + xm.maxPoints : sum;
+                  }, 0);
+                  const displayMax =
+                    r.MaTieuChi === '4.1' && r.CoPhatSinh
+                      ? Math.max(0, meta.maxPoints - teamLeadShift)
+                      : meta.maxPoints;
                   return (
                     <tr key={r.MaTieuChi}>
                       <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
@@ -294,7 +295,7 @@ export function PL3Modal({
                         )}
                       </td>
                       <td className="border border-black px-2 py-1 text-center">
-                        {r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}
+                        {r.CoPhatSinh ? fmtNum(displayMax, 0) : 'KPS'}
                       </td>
                       <td className="border border-black px-2 py-1 text-center">
                         {fmtNum(r.HeSoChot, 2)}

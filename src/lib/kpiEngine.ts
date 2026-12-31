@@ -145,9 +145,28 @@ export function computeEvaluation(
   workDays: number,
   totalWorkDays: number
 ) {
+  const teamLeadItem = items.find((i) => i.section === 'II' && i.isTeamLeadBonus);
+  const shiftFrom41 =
+    teamLeadItem && teamLeadItem.active ? Number(teamLeadItem.maxPoints || 0) : 0;
+
+  const effBaseMaxMap: Record<string, number> = {};
+  for (const i of items) {
+    if (i.section === 'I') {
+      effBaseMaxMap[i.code] = Number(i.maxPoints || 0);
+    } else if (i.isTeamLeadBonus) {
+      effBaseMaxMap[i.code] = i.active ? Number(i.maxPoints || 0) : 0;
+    } else if (i.code === '4.1') {
+      effBaseMaxMap[i.code] = i.active
+        ? Math.max(0, Number(i.maxPoints || 0) - shiftFrom41)
+        : 0;
+    } else {
+      effBaseMaxMap[i.code] = i.active ? Number(i.maxPoints || 0) : 0;
+    }
+  }
+
   const activeSumII = items
     .filter((i) => i.section === 'II' && i.active)
-    .reduce((sum, i) => sum + Number(i.maxPoints || 0), 0);
+    .reduce((sum, i) => sum + (effBaseMaxMap[i.code] || 0), 0);
   const scaleII = activeSumII > 0 ? SCORING_CONFIG.specificMaxScore / activeSumII : 1;
 
   let sumI = 0;
@@ -161,7 +180,12 @@ export function computeEvaluation(
 
   for (const it of items) {
     const active = it.section === 'I' ? true : it.active;
-    const effMax = it.section === 'II' ? (active ? it.maxPoints * scaleII : 0) : it.maxPoints;
+    const effMax =
+      it.section === 'II'
+        ? active
+          ? (effBaseMaxMap[it.code] || 0) * scaleII
+          : 0
+        : it.maxPoints;
     const ev = it.evidence.trim();
 
     let baseCoef = 0;

@@ -17,7 +17,6 @@ import {
   canManagePeriods,
   createCredentialPair,
   getSessionEmail,
-  isTeamLeadUser,
   resolvePermissions,
   setSessionEmail,
 } from './lib/auth';
@@ -384,35 +383,46 @@ export default function App() {
     if (!currentUser) return;
     if (connected) {
       const commonMax = new Map(COMMON_CRITERIA.map((c) => [c.MaTieuChi, c.DiemToiDa]));
-      const posGroup = getPositionGroup(
-        payload.positionId,
-        currentUser.VaiTro,
-        isTeamLeadUser(currentUser)
-      );
+      const posGroup = getPositionGroup(payload.positionId, currentUser.VaiTro);
+      const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+      const teamLeadScoreRec = teamLeadDef
+        ? payload.scoreRecords.find((r) => r.Phan === 'II' && r.MaTieuChi === teamLeadDef.code)
+        : undefined;
+      const shiftFrom41 =
+        teamLeadDef && teamLeadScoreRec?.CoPhatSinh ? teamLeadDef.max_score : 0;
       const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
       const taskReqEv = new Map(
         posGroup.items.map((t) => [t.code, t.require_evidence !== false])
       );
-      const items = payload.scoreRecords.map((r) => ({
-        section: r.Phan,
-        code: r.MaTieuChi,
-        maxPoints:
+      const items = payload.scoreRecords.map((r) => {
+        const baseMax =
           r.Phan === 'I'
             ? commonMax.get(r.MaTieuChi) || 0
-            : taskMax.get(r.MaTieuChi) || 0,
-        active: r.Phan === 'I' ? true : r.CoPhatSinh,
-        requireEvidence:
-          r.Phan === 'I' ? false : taskReqEv.get(r.MaTieuChi) !== false,
-        assigned: r.SoDuocGiao || 0,
-        completed: r.SoHoanThanh || 0,
-        coefficient: r.HeSoChot || r.HeSoCoBan,
-        evidence: r.MinhChung,
-        bonusType: '',
-        earlyDays: 0,
-        bonusEvidence: '',
-        bonusDesc: '',
-        note: r.GhiChu,
-      }));
+            : taskMax.get(r.MaTieuChi) || 0;
+        const maxPoints =
+          r.Phan === 'II' && r.MaTieuChi === '4.1' && r.CoPhatSinh
+            ? Math.max(0, baseMax - shiftFrom41)
+            : r.Phan === 'II' && teamLeadDef && r.MaTieuChi === teamLeadDef.code && !r.CoPhatSinh
+              ? 0
+              : baseMax;
+        return {
+          section: r.Phan,
+          code: r.MaTieuChi,
+          maxPoints,
+          active: r.Phan === 'I' ? true : r.CoPhatSinh,
+          requireEvidence:
+            r.Phan === 'I' ? false : taskReqEv.get(r.MaTieuChi) !== false,
+          assigned: r.SoDuocGiao || 0,
+          completed: r.SoHoanThanh || 0,
+          coefficient: r.HeSoChot || r.HeSoCoBan,
+          evidence: r.MinhChung,
+          bonusType: '',
+          earlyDays: 0,
+          bonusEvidence: '',
+          bonusDesc: '',
+          note: r.GhiChu,
+        };
+      });
       const action = targetStatus === 'Chờ xác nhận' ? 'submitEvaluation' : 'saveDraft';
       void runGasMutation(action, {
         payload: {

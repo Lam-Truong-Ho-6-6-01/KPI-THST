@@ -1206,38 +1206,42 @@ export const TEAM_LEAD_CRITERION = {
   code: '4.10',
   title: 'Công tác Tổ trưởng chuyên môn',
   description:
-    'Điều hành hoạt động tổ chuyên môn, kiểm tra hồ sơ giáo viên, tổ chức sinh hoạt tổ và xác nhận phiếu KPI của thành viên đúng hạn.',
+    'Điều hành hoạt động tổ chuyên môn, kiểm tra hồ sơ, tổ chức sinh hoạt tổ và xác nhận phiếu KPI của thành viên đúng hạn (không bắt buộc; khi chọn sẽ chuyển 3đ từ mục 4.1 sang mục này).',
   max_score: 3,
   default_coefficient: 0.85,
   default_score: 2.55,
   evidence: 'Kế hoạch tổ, biên bản sinh hoạt tổ, dữ liệu xác nhận phiếu KPI trên ứng dụng.',
+  require_evidence: false,
+  is_team_lead_bonus: true,
 };
+
+const EXCLUDED_FROM_TEAM_LEAD_BONUS = new Set<PositionId>([
+  'hieu_truong',
+  'pho_hieu_truong',
+  'bao_ve',
+  'phuc_vu_ban_tru',
+]);
 
 export function getPositionGroup(
   khung?: KhungCode | string | null,
-  vaiTro?: string | null,
-  isTeamLead = false
+  vaiTro?: string | null
 ): PositionGroup {
   const id = resolvePositionId(khung, vaiTro);
   const base = SPECIFIC_POSITIONS.find((p) => p.position_id === id) || SPECIFIC_POSITIONS[0];
-  if (id === 'giao_vien_tieu_hoc' && isTeamLead) {
-    const adjustedItems = base.items.map((it) => {
-      if (it.code === '4.1') {
-        const nextMax = Math.max(0, it.max_score - TEAM_LEAD_CRITERION.max_score);
-        return {
-          ...it,
-          max_score: nextMax,
-          default_score: Math.round(nextMax * it.default_coefficient * 100) / 100,
-        };
-      }
-      return it;
-    });
-    return {
-      ...base,
-      items: [...adjustedItems, TEAM_LEAD_CRITERION],
-    };
+  if (EXCLUDED_FROM_TEAM_LEAD_BONUS.has(base.position_id)) {
+    return base;
   }
-  return base;
+  const nextIndex = base.items.length + 1;
+  return {
+    ...base,
+    items: [
+      ...base.items,
+      {
+        ...TEAM_LEAD_CRITERION,
+        code: `4.${nextIndex}`,
+      },
+    ],
+  };
 }
 
 export function getPositionLabel(khung?: KhungCode | string | null, vaiTro?: string | null): string {

@@ -75,6 +75,7 @@ export interface SpecificCriterion {
   default_score: number;
   evidence: string;
   require_evidence?: boolean;
+  is_team_lead_bonus?: boolean;
 }
 
 export interface PositionGroup {
@@ -180,6 +181,7 @@ export interface EvaluationDraftItem {
   bonusDesc: string;
   note: string;
   requireEvidence?: boolean;
+  isTeamLeadBonus?: boolean;
 }
 
 export interface KpiStore {

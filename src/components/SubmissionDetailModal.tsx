@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
 import { getPositionLabel } from '../data/kpiData';
-import { isTeamLeadUser } from '../lib/auth';
 import { fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -92,13 +91,16 @@ export function SubmissionDetailModal({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {scores.map((r) => {
-                const meta = getCriterionMeta(
-                  r.Phan,
-                  r.MaTieuChi,
-                  user.Khung,
-                  user.VaiTro,
-                  isTeamLeadUser(user)
-                );
+                const meta = getCriterionMeta('II' === r.Phan ? 'II' : 'I', r.MaTieuChi, user.Khung, user.VaiTro);
+                const teamLeadShift = scores.reduce((sum, x) => {
+                  if (x.Phan !== 'II' || !x.CoPhatSinh) return sum;
+                  const xm = getCriterionMeta('II', x.MaTieuChi, user.Khung, user.VaiTro);
+                  return xm.isTeamLeadBonus ? sum + xm.maxPoints : sum;
+                }, 0);
+                const displayMax =
+                  r.Phan === 'II' && r.MaTieuChi === '4.1' && r.CoPhatSinh
+                    ? Math.max(0, meta.maxPoints - teamLeadShift)
+                    : meta.maxPoints;
                 return (
                   <tr key={`${r.Phan}-${r.MaTieuChi}`} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">
@@ -113,7 +115,7 @@ export function SubmissionDetailModal({
                       )}
                     </td>
                     <td className="px-3 py-2 text-center tabular-nums text-slate-600">
-                      {r.Phan === 'II' && !r.CoPhatSinh ? 'KPS' : fmtNum(meta.maxPoints, 0)}
+                      {r.Phan === 'II' && !r.CoPhatSinh ? 'KPS' : fmtNum(displayMax, 0)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-slate-700">
                       {fmtNum(r.HeSoChot, 2)}

@@ -95,12 +95,12 @@ export function SelfEvaluationView({
   const isTeamLead = useMemo(() => isTeamLeadUser(user), [user]);
 
   const positionGroup = useMemo(
-    () => getPositionGroup(positionId, user.VaiTro, isTeamLead),
-    [positionId, user.VaiTro, isTeamLead]
+    () => getPositionGroup(positionId, user.VaiTro),
+    [positionId, user.VaiTro]
   );
 
   const buildInitialItems = (pos: PositionId): EvaluationDraftItem[] => {
-    const group = getPositionGroup(pos, user.VaiTro, isTeamLead);
+    const group = getPositionGroup(pos, user.VaiTro);
     const map: Record<string, ScoreRecord> = {};
     for (const r of savedScores) map[r.MaTieuChi] = r;
 
@@ -160,7 +160,7 @@ export function SelfEvaluationView({
         section: 'II',
         code: t.code,
         maxPoints: t.max_score,
-        active: sv ? sv.CoPhatSinh : true,
+        active: sv ? sv.CoPhatSinh : t.is_team_lead_bonus ? isTeamLead : true,
         assigned,
         completed,
         coefficient: Number(coefNum).toFixed(2).replace('.', ','),
@@ -171,6 +171,7 @@ export function SelfEvaluationView({
         bonusDesc: '',
         note: sv ? sv.GhiChu : '',
         requireEvidence: t.require_evidence !== false,
+        isTeamLeadBonus: Boolean(t.is_team_lead_bonus),
       };
     });
 
@@ -565,13 +566,8 @@ export function SelfEvaluationView({
               II. Tiêu chí đặc thù · {positionGroup.position_name}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Tối đa 70,0 điểm · Mặc định hệ số 0,85 (59,5đ) · Bắt buộc link Google Drive/Docs khi gửi đánh giá
+              Tối đa 70,0 điểm · Mặc định hệ số 0,85 (59,5đ) · Bắt buộc link Google Drive/Docs với các mục bắt buộc khi gửi đánh giá
             </p>
-            {positionId === 'giao_vien_tieu_hoc' && isTeamLead && (
-              <p className="mt-1 text-xs font-medium text-blue-700">
-                Vai trò Tổ trưởng: đã chuyển 3đ từ mục 4.1 (còn 9đ) sang mục 4.10 · Công tác Tổ trưởng chuyên môn (3đ).
-              </p>
-            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!locked && (
@@ -623,11 +619,19 @@ export function SelfEvaluationView({
                       <span className="text-slate-300">·</span>
                       <span>{task.title}</span>
                       <span className="text-xs font-normal text-slate-500">
-                        (tối đa {task.max_score}đ
-                        {Math.abs(computed.scaleII - 1) > 0.001 && it.active
-                          ? ` · quy đổi ${fmtNum(res.effMax, 1)}đ`
-                          : ''}
-                        )
+                        {task.is_team_lead_bonus ? (
+                          `(tối đa ${task.max_score}đ · chuyển từ mục 4.1 · không bắt buộc)`
+                        ) : task.code === '4.1' && items.some((x) => x.isTeamLeadBonus && x.active) ? (
+                          `(tối đa ${fmtNum(res.effMax, 0)}đ · đã chuyển 3đ sang mục ${items.find((x) => x.isTeamLeadBonus)?.code || '4.10'})`
+                        ) : (
+                          <>
+                            (tối đa {task.max_score}đ
+                            {Math.abs(computed.scaleII - 1) > 0.001 && it.active
+                              ? ` · quy đổi ${fmtNum(res.effMax, 1)}đ`
+                              : ''}
+                            )
+                          </>
+                        )}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-600">{task.description}</p>
@@ -726,7 +730,9 @@ export function SelfEvaluationView({
                       onChange={(e) => updateItem(task.code, { active: e.target.checked })}
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
-                    Có phát sinh
+                    {task.is_team_lead_bonus
+                      ? 'Có phát sinh (Tổ trưởng · không bắt buộc)'
+                      : 'Có phát sinh'}
                   </label>
 
                   {!locked && it.active && (

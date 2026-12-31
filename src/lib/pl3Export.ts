@@ -1,6 +1,5 @@
 import { COMMON_CRITERIA, ORG_INFO, getPositionGroup, getPositionLabel } from '../data/kpiData';
 import type { KhungCode, KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
-import { isTeamLeadUser } from './auth';
 import { fmtNum, formatPeriodLabel } from './kpiEngine';
 
 function escHtml(s: unknown): string {
@@ -24,8 +23,7 @@ export function getCriterionMeta(
   section: 'I' | 'II',
   code: string,
   positionOrKhung?: KhungCode | string | null,
-  vaiTro?: string | null,
-  isTeamLead = false
+  vaiTro?: string | null
 ) {
   if (section === 'I') {
     const found = COMMON_CRITERIA.find((c) => c.MaTieuChi === code);
@@ -33,9 +31,10 @@ export function getCriterionMeta(
       title: found ? found.TenTieuChi : code,
       maxPoints: found ? found.DiemToiDa : 0,
       requireEvidence: false,
+      isTeamLeadBonus: false,
     };
   }
-  const posGroup = getPositionGroup(positionOrKhung, vaiTro, isTeamLead);
+  const posGroup = getPositionGroup(positionOrKhung, vaiTro);
   let found = posGroup.items.find((t) => t.code === code);
   if (!found) {
     const legacyMatch = /^(?:A|B|Đ|KT)\.(\d+)$/.exec(code);
@@ -47,6 +46,7 @@ export function getCriterionMeta(
     title: found ? found.title : code,
     maxPoints: found ? found.max_score : 0,
     requireEvidence: found ? found.require_evidence !== false : true,
+    isTeamLeadBonus: Boolean(found?.is_team_lead_bonus),
   };
 }
 
@@ -82,11 +82,18 @@ export function buildPL3DocumentHtml(
         .join('')
     : `<tr><td colspan="5" style="text-align:center"><i>Chưa lưu điểm Phần I</i></td></tr>`;
 
-  const teamLead = isTeamLeadUser(user);
+  const activeTeamLeadShift = p2.reduce((sum, r) => {
+    const m = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+    return m.isTeamLeadBonus && r.CoPhatSinh ? sum + m.maxPoints : sum;
+  }, 0);
   const rowsII = p2.length
     ? p2
         .map((r) => {
-          const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro, teamLead);
+          const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
+          const displayMax =
+            r.MaTieuChi === '4.1' && r.CoPhatSinh
+              ? Math.max(0, meta.maxPoints - activeTeamLeadShift)
+              : meta.maxPoints;
           const periodsInfo =
             r.SoDuocGiao > 0
               ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
@@ -94,7 +101,7 @@ export function buildPL3DocumentHtml(
           return `<tr>
             <td style="text-align:center">${escHtml(r.MaTieuChi)}</td>
             <td>${escHtml(meta.title)}${periodsInfo}</td>
-            <td style="text-align:center">${r.CoPhatSinh ? fmtNum(meta.maxPoints, 0) : 'KPS'}</td>
+            <td style="text-align:center">${r.CoPhatSinh ? fmtNum(displayMax, 0) : 'KPS'}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
             <td style="text-align:right">${fmtNum(r.Diem, 1)}</td>
           </tr>`;
