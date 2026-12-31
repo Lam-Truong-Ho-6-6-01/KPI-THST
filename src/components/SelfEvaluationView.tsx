@@ -122,7 +122,20 @@ export function SelfEvaluationView({
     });
 
     const specificItems: EvaluationDraftItem[] = group.items.map((t) => {
-      const sv = map[t.code];
+      const idx = t.code.startsWith('4.') ? t.code.slice(2) : '';
+      const legacyCode =
+        pos === 'hieu_truong'
+          ? `A.${idx}`
+          : pos === 'pho_hieu_truong'
+            ? `B.${idx}`
+            : pos === 'tong_phu_trach_doi'
+              ? `Đ.${idx}`
+              : t.code === '4.8'
+                ? 'KT.8'
+                : t.code === '4.9'
+                  ? 'KT.9'
+                  : '';
+      const sv = map[t.code] || (legacyCode ? map[legacyCode] : undefined);
       const isTeacherPeriods = pos === 'giao_vien_tieu_hoc' && t.code === '4.1';
       const hasSavedPeriods = Boolean(sv && (sv.SoDuocGiao > 0 || sv.SoHoanThanh > 0));
       const assigned = isTeacherPeriods

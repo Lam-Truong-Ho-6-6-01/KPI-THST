@@ -33,7 +33,13 @@ export function getCriterionMeta(
     };
   }
   const posGroup = getPositionGroup(positionOrKhung, vaiTro);
-  const found = posGroup.items.find((t) => t.code === code);
+  let found = posGroup.items.find((t) => t.code === code);
+  if (!found) {
+    const legacyMatch = /^(?:A|B|Đ|KT)\.(\d+)$/.exec(code);
+    if (legacyMatch) {
+      found = posGroup.items.find((t) => t.code === `4.${legacyMatch[1]}`);
+    }
+  }
   return {
     title: found ? found.title : code,
     maxPoints: found ? found.max_score : 0,

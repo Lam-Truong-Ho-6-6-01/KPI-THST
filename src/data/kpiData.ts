@@ -160,7 +160,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
     require_evidence: true,
     items: [
       {
-        code: 'A.1',
+        code: '4.1',
         title: 'Số lượng công việc theo chức trách',
         description: 'Thực hiện đầy đủ khối lượng công việc quản lý, điều hành theo chức trách được giao.',
         max_score: 6,
@@ -169,7 +169,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Danh mục nhiệm vụ được giao; kết quả xử lý công việc; sản phẩm quản lý trong tháng.',
       },
       {
-        code: 'A.2',
+        code: '4.2',
         title: 'Chất lượng văn bản, quyết định quản lý',
         description: 'Văn bản, quyết định ban hành đúng thẩm quyền, thể thức, đảm bảo tính khả thi và hiệu lực.',
         max_score: 10,
@@ -178,7 +178,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Quyết định, kế hoạch, công văn chỉ đạo, thông báo, báo cáo đã ký ban hành.',
       },
       {
-        code: 'A.3',
+        code: '4.3',
         title: 'Tiến độ nhiệm vụ, báo cáo',
         description: 'Hoàn thành nhiệm vụ chỉ đạo, điều hành và gửi báo cáo đúng tiến độ quy định.',
         max_score: 4,
@@ -187,7 +187,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ, báo cáo chuyên đề, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'A.4',
+        code: '4.4',
         title: 'Hoàn thành kế hoạch năm học, tháng',
         description: 'Triển khai và hoàn thành các chỉ tiêu kế hoạch năm học, kế hoạch tháng của nhà trường.',
         max_score: 10,
@@ -196,7 +196,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch năm học, kế hoạch tháng; báo cáo kết quả thực hiện; số liệu hoàn thành các chỉ tiêu.',
       },
       {
-        code: 'A.5',
+        code: '4.5',
         title: 'Chất lượng giáo dục; hài lòng',
         description: 'Duy trì và nâng cao chất lượng giáo dục, mức độ hài lòng của phụ huynh, học sinh và đội ngũ.',
         max_score: 8,
@@ -205,7 +205,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo chất lượng giáo dục; kết quả khảo sát; kết quả kiểm tra nội bộ; dữ liệu đánh giá chất lượng.',
       },
       {
-        code: 'A.6',
+        code: '4.6',
         title: 'An ninh, an toàn; tài chính, tài sản',
         description: 'Đảm bảo an ninh, an toàn trường học; quản lý tài chính, tài sản công công khai, minh bạch.',
         max_score: 6,
@@ -214,7 +214,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Biên bản kiểm tra; hồ sơ an toàn trường học; báo cáo tài chính; báo cáo tài sản; hồ sơ xử lý sự việc.',
       },
       {
-        code: 'A.7',
+        code: '4.7',
         title: 'CCHC, chuyển đổi số; khắc phục',
         description: 'Đẩy mạnh cải cách hành chính, chuyển đổi số và kịp thời khắc phục các hạn chế sau kiểm tra.',
         max_score: 6,
@@ -223,7 +223,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Sản phẩm số hóa; dữ liệu trên phần mềm; hồ sơ cải cách hành chính; báo cáo khắc phục hạn chế.',
       },
       {
-        code: 'A.8',
+        code: '4.8',
         title: 'Kế hoạch, quy chế; phân công',
         description: 'Xây dựng, ban hành kế hoạch, quy chế nội bộ và phân công nhiệm vụ rõ ràng, hợp lý.',
         max_score: 6,
@@ -232,7 +232,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch, quy chế đã ban hành; quyết định phân công; bảng phân nhiệm vụ.',
       },
       {
-        code: 'A.9',
+        code: '4.9',
         title: 'Kiểm tra, giám sát; nguồn lực',
         description: 'Tổ chức kiểm tra, giám sát nội bộ hiệu quả; bố trí và sử dụng nguồn lực hợp lý.',
         max_score: 6,
@@ -241,7 +241,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch kiểm tra; biên bản kiểm tra; kết luận kiểm tra; hồ sơ bố trí và sử dụng nguồn lực.',
       },
       {
-        code: 'A.10',
+        code: '4.10',
         title: 'Đoàn kết nội bộ; dân chủ',
         description: 'Giữ vững đoàn kết nội bộ, thực hiện tốt quy chế dân chủ và giải quyết kiến nghị kịp thời.',
         max_score: 4,
@@ -250,7 +250,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Biên bản họp; kết quả giải quyết kiến nghị; hồ sơ thực hiện quy chế dân chủ.',
       },
       {
-        code: 'A.11',
+        code: '4.11',
         title: 'Bồi dưỡng, chăm lo đội ngũ',
         description: 'Quan tâm công tác đào tạo, bồi dưỡng chuyên môn và chăm lo đời sống vật chất, tinh thần cho đội ngũ.',
         max_score: 4,
@@ -269,7 +269,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
     require_evidence: true,
     items: [
       {
-        code: 'B.1',
+        code: '4.1',
         title: 'Số lượng công việc; tiết dạy, dự giờ',
         description: 'Hoàn thành khối lượng công việc phụ trách, định mức tiết dạy và dự giờ theo quy định.',
         max_score: 8,
@@ -278,7 +278,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Thời khóa biểu; bảng phân công; sổ dự giờ; hồ sơ thực hiện nhiệm vụ được giao.',
       },
       {
-        code: 'B.2',
+        code: '4.2',
         title: 'Chất lượng kế hoạch, văn bản tham mưu',
         description: 'Tham mưu kịp thời, chất lượng các kế hoạch chuyên môn, kế hoạch kiểm tra và văn bản nghiệp vụ.',
         max_score: 12,
@@ -287,7 +287,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch chuyên môn; kế hoạch kiểm tra; báo cáo tham mưu; văn bản chuyên môn.',
       },
       {
-        code: 'B.3',
+        code: '4.3',
         title: 'Tiến độ nhiệm vụ, báo cáo',
         description: 'Thực hiện đúng tiến độ các nhiệm vụ được phân công và nộp báo cáo đúng thời hạn.',
         max_score: 5,
@@ -296,7 +296,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo tháng; báo cáo chuyên đề; hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'B.4',
+        code: '4.4',
         title: 'Hoàn thành mục tiêu lĩnh vực, điểm trường',
         description: 'Đạt các chỉ tiêu chất lượng thuộc lĩnh vực và các điểm trường được phân công phụ trách.',
         max_score: 12,
@@ -305,7 +305,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo kết quả lĩnh vực phụ trách; số liệu hoạt động các điểm trường; kết quả thực hiện chỉ tiêu.',
       },
       {
-        code: 'B.5',
+        code: '4.5',
         title: 'Nền nếp, an toàn; hài lòng',
         description: 'Duy trì nền nếp dạy học, đảm bảo an toàn trường học và mức độ hài lòng của phụ huynh, học sinh.',
         max_score: 8,
@@ -314,7 +314,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Biên bản kiểm tra; hồ sơ an toàn; sổ theo dõi nền nếp; kết quả khảo sát.',
       },
       {
-        code: 'B.6',
+        code: '4.6',
         title: 'Đổi mới, chuyển đổi số',
         description: 'Chỉ đạo, ứng dụng CNTT, học liệu số và đổi mới phương pháp quản lý, giảng dạy.',
         max_score: 5,
@@ -323,7 +323,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Sản phẩm ứng dụng CNTT; học liệu số; dữ liệu quản lý; báo cáo đổi mới hoạt động.',
       },
       {
-        code: 'B.7',
+        code: '4.7',
         title: 'Kế hoạch, giao việc, kiểm tra',
         description: 'Lập kế hoạch công tác, phân công rõ việc và kiểm tra, đôn đốc thực hiện nhiệm vụ.',
         max_score: 6,
@@ -332,7 +332,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch công tác; bảng phân công; biên bản kiểm tra; kết quả thực hiện nhiệm vụ.',
       },
       {
-        code: 'B.8',
+        code: '4.8',
         title: 'Phối hợp; xác nhận phiếu đúng hạn',
         description: 'Phối hợp tốt với các tổ chuyên môn và xác nhận phiếu đánh giá KPI trên ứng dụng đúng hạn.',
         max_score: 6,
@@ -341,7 +341,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Hồ sơ phối hợp; kết quả xác nhận nhiệm vụ; dữ liệu xác nhận phiếu trên ứng dụng.',
       },
       {
-        code: 'B.9',
+        code: '4.9',
         title: 'Đoàn kết, dân chủ',
         description: 'Xây dựng khối đoàn kết, thực hiện dân chủ và phối hợp xử lý kiến nghị kịp thời, thấu đáo.',
         max_score: 4,
@@ -350,7 +350,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Biên bản họp; hồ sơ phối hợp giải quyết công việc; kết quả xử lý kiến nghị.',
       },
       {
-        code: 'B.10',
+        code: '4.10',
         title: 'Hỗ trợ, bồi dưỡng đội ngũ',
         description: 'Tổ chức tập huấn, hỗ trợ chuyên môn và đồng hành nâng cao năng lực cho giáo viên, nhân viên.',
         max_score: 4,
@@ -443,7 +443,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
     require_evidence: true,
     items: [
       {
-        code: 'Đ.1',
+        code: '4.1',
         title: 'Kế hoạch công tác Đội, Sao',
         description: 'Xây dựng đầy đủ chương trình công tác Đội, kế hoạch tháng và kế hoạch hoạt động Sao nhi đồng.',
         max_score: 12,
@@ -452,7 +452,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Chương trình công tác Đội; kế hoạch tháng; kế hoạch hoạt động Sao.',
       },
       {
-        code: 'Đ.2',
+        code: '4.2',
         title: 'Sinh hoạt dưới cờ, Đội, phong trào',
         description: 'Tổ chức sinh hoạt dưới cờ, sinh hoạt Đội và các hoạt động phong trào thiết thực, thu hút học sinh.',
         max_score: 8,
@@ -461,7 +461,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kịch bản; nội dung sinh hoạt; hình ảnh hoạt động; sản phẩm phong trào.',
       },
       {
-        code: 'Đ.3',
+        code: '4.3',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm và nhiệm vụ đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
@@ -470,7 +470,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Văn bản phân công; kết quả công việc; sản phẩm thực tế.',
       },
       {
-        code: 'Đ.4',
+        code: '4.4',
         title: 'Hiệu quả giáo dục qua hoạt động Đội',
         description: 'Nâng cao chất lượng giáo dục đạo đức, kỹ năng cho học sinh qua các hoạt động và phong trào Đội.',
         max_score: 15,
@@ -479,7 +479,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kết quả hoạt động; sản phẩm học sinh; kết quả phong trào; báo cáo tổng kết.',
       },
       {
-        code: 'Đ.5',
+        code: '4.5',
         title: 'Theo dõi thi đua, nề nếp',
         description: 'Theo dõi, tổng hợp kịp thời, công bằng kết quả thi đua và nề nếp học sinh các lớp.',
         max_score: 6,
@@ -488,7 +488,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Bảng theo dõi thi đua; kết quả xếp loại; dữ liệu nề nếp.',
       },
       {
-        code: 'Đ.6',
+        code: '4.6',
         title: 'Phối hợp GVCN, CMHS, Đoàn',
         description: 'Phối hợp hiệu quả với giáo viên chủ nhiệm, cha mẹ học sinh và tổ chức Đoàn trong công tác giáo dục.',
         max_score: 6,
@@ -497,7 +497,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch phối hợp; biên bản; nội dung hoạt động chung; kết quả phối hợp.',
       },
       {
-        code: 'Đ.7',
+        code: '4.7',
         title: 'Bồi dưỡng Ban chỉ huy Liên đội',
         description: 'Tập huấn, bồi dưỡng kỹ năng điều hành, nghi thức Đội cho Ban chỉ huy Liên đội và Chi đội.',
         max_score: 4,
@@ -506,7 +506,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kế hoạch bồi dưỡng; tài liệu; danh sách tham gia; kết quả thực hiện.',
       },
       {
-        code: 'Đ.8',
+        code: '4.8',
         title: 'Đổi mới hình thức hoạt động',
         description: 'Áp dụng mô hình mới, sáng tạo và đẩy mạnh truyền thông trong tổ chức hoạt động Đội.',
         max_score: 4,
@@ -515,7 +515,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Mô hình mới; sản phẩm truyền thông; hình ảnh; nội dung hoạt động đổi mới.',
       },
       {
-        code: 'Đ.9',
+        code: '4.9',
         title: 'Hồ sơ, báo cáo đúng hạn',
         description: 'Cập nhật đầy đủ hồ sơ công tác Đội và nộp báo cáo định kỳ, đột xuất đúng thời hạn quy định.',
         max_score: 10,
@@ -597,7 +597,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Bảng dự toán, tờ trình tham mưu chi tiêu.',
       },
       {
-        code: 'KT.8',
+        code: '4.8',
         title: 'Đúng hạn công việc, báo cáo',
         description: 'Hoàn thành nhiệm vụ chuyên môn và nộp các loại báo cáo định kỳ/đột xuất đúng thời gian quy định.',
         max_score: 5,
@@ -606,7 +606,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ/đột xuất, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'KT.9',
+        code: '4.9',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm, phối hợp và công việc đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
@@ -688,7 +688,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Phản hồi từ BGH, không có phản ánh tiêu cực.',
       },
       {
-        code: 'KT.8',
+        code: '4.8',
         title: 'Đúng hạn công việc, báo cáo',
         description: 'Hoàn thành nhiệm vụ chuyên môn và nộp các loại báo cáo định kỳ/đột xuất đúng thời gian quy định.',
         max_score: 5,
@@ -697,7 +697,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ/đột xuất, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'KT.9',
+        code: '4.9',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm, phối hợp và công việc đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
@@ -779,7 +779,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Sổ kiểm tra vệ sinh trường học hàng tuần.',
       },
       {
-        code: 'KT.8',
+        code: '4.8',
         title: 'Đúng hạn công việc, báo cáo',
         description: 'Hoàn thành nhiệm vụ chuyên môn và nộp các loại báo cáo định kỳ/đột xuất đúng thời gian quy định.',
         max_score: 5,
@@ -788,7 +788,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ/đột xuất, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'KT.9',
+        code: '4.9',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm, phối hợp và công việc đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
@@ -870,7 +870,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Kiểm tra thực tế của Ban Giám hiệu.',
       },
       {
-        code: 'KT.8',
+        code: '4.8',
         title: 'Đúng hạn công việc, báo cáo',
         description: 'Hoàn thành nhiệm vụ chuyên môn và nộp các loại báo cáo định kỳ/đột xuất đúng thời gian quy định.',
         max_score: 5,
@@ -879,7 +879,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ/đột xuất, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'KT.9',
+        code: '4.9',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm, phối hợp và công việc đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
@@ -961,7 +961,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Sổ kiểm kê phòng máy, tờ trình đề xuất nâng cấp.',
       },
       {
-        code: 'KT.8',
+        code: '4.8',
         title: 'Đúng hạn công việc, báo cáo',
         description: 'Hoàn thành nhiệm vụ chuyên môn và nộp các loại báo cáo định kỳ/đột xuất đúng thời gian quy định.',
         max_score: 5,
@@ -970,7 +970,7 @@ export const SPECIFIC_POSITIONS: PositionGroup[] = [
         evidence: 'Báo cáo định kỳ/đột xuất, hồ sơ hoàn thành nhiệm vụ đúng hạn.',
       },
       {
-        code: 'KT.9',
+        code: '4.9',
         title: 'Kiêm nhiệm, đột xuất',
         description: 'Thực hiện tốt các nhiệm vụ kiêm nhiệm, phối hợp và công việc đột xuất do Ban Giám hiệu phân công.',
         max_score: 5,
