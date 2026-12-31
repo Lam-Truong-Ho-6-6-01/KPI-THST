@@ -1234,8 +1234,12 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
     items.forEach(it => {
       if (it.section === 'II' && it.active) {
         const ev = String(it.evidence || '').trim();
-        if (!ev) missing.push(it.code);
-        else if (!isValidDriveUrl_(ev)) invalid.push(it.code);
+        const mustHaveEv = it.requireEvidence !== false;
+        if (!ev) {
+          if (mustHaveEv) missing.push(it.code);
+        } else if (!isValidDriveUrl_(ev)) {
+          invalid.push(it.code);
+        }
       }
     });
     if (missing.length) throw new Error('Thiếu link minh chứng Google Drive/Docs ở mục: ' + missing.join(', '));

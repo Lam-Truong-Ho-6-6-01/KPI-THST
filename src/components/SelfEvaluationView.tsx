@@ -167,6 +167,7 @@ export function SelfEvaluationView({
         bonusEvidence: '',
         bonusDesc: '',
         note: sv ? sv.GhiChu : '',
+        requireEvidence: t.require_evidence !== false,
       };
     });
 
@@ -762,7 +763,9 @@ export function SelfEvaluationView({
                 {/* Evidence & note row */}
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
                   <label className="flex flex-col gap-1 text-xs text-slate-600 sm:col-span-7">
-                    Link minh chứng Google Drive / Docs (bắt buộc khi gửi)
+                    {task.require_evidence === false
+                      ? 'Link minh chứng Google Drive / Docs (không bắt buộc)'
+                      : 'Link minh chứng Google Drive / Docs (bắt buộc khi gửi)'}
                     <input
                       type="text"
                       disabled={locked || !it.active}

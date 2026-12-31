@@ -74,6 +74,7 @@ export interface SpecificCriterion {
   default_coefficient: number;
   default_score: number;
   evidence: string;
+  require_evidence?: boolean;
 }
 
 export interface PositionGroup {
@@ -178,6 +179,7 @@ export interface EvaluationDraftItem {
   bonusEvidence: string;
   bonusDesc: string;
   note: string;
+  requireEvidence?: boolean;
 }
 
 export interface KpiStore {

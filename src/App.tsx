@@ -385,6 +385,9 @@ export default function App() {
       const commonMax = new Map(COMMON_CRITERIA.map((c) => [c.MaTieuChi, c.DiemToiDa]));
       const posGroup = getPositionGroup(payload.positionId, currentUser.VaiTro);
       const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
+      const taskReqEv = new Map(
+        posGroup.items.map((t) => [t.code, t.require_evidence !== false])
+      );
       const items = payload.scoreRecords.map((r) => ({
         section: r.Phan,
         code: r.MaTieuChi,
@@ -393,6 +396,8 @@ export default function App() {
             ? commonMax.get(r.MaTieuChi) || 0
             : taskMax.get(r.MaTieuChi) || 0,
         active: r.Phan === 'I' ? true : r.CoPhatSinh,
+        requireEvidence:
+          r.Phan === 'I' ? false : taskReqEv.get(r.MaTieuChi) !== false,
         assigned: r.SoDuocGiao || 0,
         completed: r.SoHoanThanh || 0,
         coefficient: r.HeSoChot || r.HeSoCoBan,

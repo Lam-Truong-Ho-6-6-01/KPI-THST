@@ -124,7 +124,10 @@ export function SubmissionDetailModal({
                         >
                           Mở MC <ExternalLink className="h-3 w-3" />
                         </a>
-                      ) : r.Phan === 'II' && r.CoPhatSinh && r.MaTieuChi !== 'E.1' ? (
+                      ) : r.Phan === 'II' &&
+                        r.CoPhatSinh &&
+                        r.MaTieuChi !== 'E.1' &&
+                        meta.requireEvidence !== false ? (
                         <span className="font-medium text-rose-700">Thiếu</span>
                       ) : (
                         <span className="text-slate-400">—</span>

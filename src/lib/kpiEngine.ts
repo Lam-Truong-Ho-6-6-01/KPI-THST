@@ -174,10 +174,13 @@ export function computeEvaluation(
       baseCoef = clamp(toNum(it.coefficient), 0, 1);
     } else if (active) {
       baseCoef = clamp(toNum(it.coefficient), 0, 1);
+      const mustHaveEvidence = it.requireEvidence !== false;
       if (!ev) {
-        missingEvidence = true;
-        missingCodes.push(it.code);
-        warning = 'Bắt buộc nhập link Google Drive/Docs minh chứng khi gửi đánh giá.';
+        if (mustHaveEvidence) {
+          missingEvidence = true;
+          missingCodes.push(it.code);
+          warning = 'Bắt buộc nhập link Google Drive/Docs minh chứng khi gửi đánh giá.';
+        }
       } else if (!isValidDriveUrl(ev)) {
         invalidUrl = true;
         invalidUrlCodes.push(it.code);

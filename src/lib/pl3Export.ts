@@ -30,6 +30,7 @@ export function getCriterionMeta(
     return {
       title: found ? found.TenTieuChi : code,
       maxPoints: found ? found.DiemToiDa : 0,
+      requireEvidence: false,
     };
   }
   const posGroup = getPositionGroup(positionOrKhung, vaiTro);
@@ -43,6 +44,7 @@ export function getCriterionMeta(
   return {
     title: found ? found.title : code,
     maxPoints: found ? found.max_score : 0,
+    requireEvidence: found ? found.require_evidence !== false : true,
   };
 }
 
