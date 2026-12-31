@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, Printer, X } from 'lucide-react';
 import { fmtNum, formatPeriodLabel } from '../lib/kpiEngine';
 import { downloadPL3Word, getCriterionMeta } from '../lib/pl3Export';
-import { ORG_INFO, getPositionLabel } from '../data/kpiData';
+import { ORG_INFO, getPositionGroup } from '../data/kpiData';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 
 interface PL3ModalProps {
@@ -34,7 +34,14 @@ export function PL3Modal({
 
   const p1 = scores.filter((x) => x.Phan === 'I');
   const p2 = scores.filter((x) => x.Phan === 'II');
-  const posLabel = getPositionLabel(user.Khung, user.VaiTro);
+  const posGroup = getPositionGroup(user.Khung, user.VaiTro);
+  const posLabel = posGroup.position_name;
+  const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+  const hasActiveTeamLead = Boolean(
+    teamLeadDef && p2.some((r) => r.MaTieuChi === teamLeadDef.code && r.CoPhatSinh)
+  );
+  const maxII = teamLeadDef && !hasActiveTeamLead ? 70 - teamLeadDef.max_score : 70;
+  const maxTotal = 30 + maxII;
   const roleUpper = String(user.VaiTro || '').toUpperCase();
   const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
     ? 'PHÓ HIỆU TRƯỞNG'
@@ -252,7 +259,7 @@ export function PL3Modal({
           </table>
 
           <p className="mb-1 mt-3">
-            <strong>II. Tiêu chí đặc thù – {posLabel} (tối đa 70 điểm)</strong>
+            <strong>II. Tiêu chí đặc thù – {posLabel} (tối đa {maxII} điểm)</strong>
           </p>
           <table className="w-full border-collapse border border-black text-[11pt]">
             <thead>
@@ -274,14 +281,7 @@ export function PL3Modal({
               ) : (
                 p2.map((r) => {
                   const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
-                  const teamLeadShift = p2.reduce((sum, x) => {
-                    const xm = getCriterionMeta('II', x.MaTieuChi, user.Khung, user.VaiTro);
-                    return xm.isTeamLeadBonus && x.CoPhatSinh ? sum + xm.maxPoints : sum;
-                  }, 0);
-                  const displayMax =
-                    r.MaTieuChi === '4.1' && r.CoPhatSinh
-                      ? Math.max(0, meta.maxPoints - teamLeadShift)
-                      : meta.maxPoints;
+                  const displayMax = meta.maxPoints;
                   return (
                     <tr key={r.MaTieuChi}>
                       <td className="border border-black px-2 py-1 text-center">{r.MaTieuChi}</td>
@@ -323,7 +323,7 @@ export function PL3Modal({
           </p>
           <p className="my-1">
             Tổng điểm (Phần I + Phần II):{' '}
-            <strong>{fmtNum(submission?.TongDiem ?? 0, 1)} / 100 điểm</strong> &nbsp;&nbsp;&nbsp;
+            <strong>{fmtNum(submission?.TongDiem ?? 0, 1)} / {maxTotal} điểm</strong> &nbsp;&nbsp;&nbsp;
             Xếp loại: <strong>{submission?.XepLoai || 'Chưa xếp loại'}</strong>
           </p>
           <p className="my-1">

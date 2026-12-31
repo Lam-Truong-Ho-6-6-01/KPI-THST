@@ -1,4 +1,4 @@
-import { COMMON_CRITERIA, ORG_INFO, getPositionGroup, getPositionLabel } from '../data/kpiData';
+import { COMMON_CRITERIA, ORG_INFO, getPositionGroup } from '../data/kpiData';
 import type { KhungCode, KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
 import { fmtNum, formatPeriodLabel } from './kpiEngine';
 
@@ -59,7 +59,14 @@ export function buildPL3DocumentHtml(
   const sub = submission;
   const p1 = scores.filter((x) => x.Phan === 'I');
   const p2 = scores.filter((x) => x.Phan === 'II');
-  const posLabel = getPositionLabel(user.Khung, user.VaiTro);
+  const posGroup = getPositionGroup(user.Khung, user.VaiTro);
+  const posLabel = posGroup.position_name;
+  const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+  const hasActiveTeamLead = Boolean(
+    teamLeadDef && p2.some((r) => r.MaTieuChi === teamLeadDef.code && r.CoPhatSinh)
+  );
+  const maxII = teamLeadDef && !hasActiveTeamLead ? 70 - teamLeadDef.max_score : 70;
+  const maxTotal = 30 + maxII;
   const roleUpper = String(user.VaiTro || '').toUpperCase();
   const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
     ? 'PHÓ HIỆU TRƯỞNG'
@@ -82,18 +89,11 @@ export function buildPL3DocumentHtml(
         .join('')
     : `<tr><td colspan="5" style="text-align:center"><i>Chưa lưu điểm Phần I</i></td></tr>`;
 
-  const activeTeamLeadShift = p2.reduce((sum, r) => {
-    const m = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
-    return m.isTeamLeadBonus && r.CoPhatSinh ? sum + m.maxPoints : sum;
-  }, 0);
   const rowsII = p2.length
     ? p2
         .map((r) => {
           const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
-          const displayMax =
-            r.MaTieuChi === '4.1' && r.CoPhatSinh
-              ? Math.max(0, meta.maxPoints - activeTeamLeadShift)
-              : meta.maxPoints;
+          const displayMax = meta.maxPoints;
           const periodsInfo =
             r.SoDuocGiao > 0
               ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
@@ -128,7 +128,7 @@ export function buildPL3DocumentHtml(
       <tr><td colspan="4" style="text-align:right"><b>Cộng phần I</b></td><td style="text-align:right"><b>${fmtNum(sub?.DiemPhanI ?? 0, 1)}</b></td></tr>
     </table>
 
-    <p style="margin:10px 0 4px"><b>II. Tiêu chí đặc thù – ${escHtml(posLabel)} (tối đa 70 điểm)</b></p>
+    <p style="margin:10px 0 4px"><b>II. Tiêu chí đặc thù – ${escHtml(posLabel)} (tối đa ${maxII} điểm)</b></p>
     <table style="width:100%;border-collapse:collapse;font-size:11.5pt" border="1" cellpadding="4">
       <tr style="background:#f1f5f9"><th>Mã</th><th>Nội dung tiêu chí</th><th>Tối đa</th><th>Hệ số</th><th>Điểm</th></tr>
       ${rowsII}
@@ -136,7 +136,7 @@ export function buildPL3DocumentHtml(
     </table>
 
     <p style="margin:10px 0 4px"><b>III. Tổng hợp kết quả đánh giá, xếp loại</b></p>
-    <p style="margin:4px 0">Tổng điểm (Phần I + Phần II): <b>${fmtNum(sub?.TongDiem ?? 0, 1)} / 100 điểm</b> &nbsp;&nbsp;&nbsp; Xếp loại: <b>${escHtml(sub?.XepLoai || 'Chưa xếp loại')}</b></p>
+    <p style="margin:4px 0">Tổng điểm (Phần I + Phần II): <b>${fmtNum(sub?.TongDiem ?? 0, 1)} / ${maxTotal} điểm</b> &nbsp;&nbsp;&nbsp; Xếp loại: <b>${escHtml(sub?.XepLoai || 'Chưa xếp loại')}</b></p>
     <p style="margin:4px 0">Trạng thái phiếu: <b>${escHtml(sub?.TrangThai || 'Nháp')}</b></p>
     <p style="margin:4px 0">Tự nhận xét: ${escHtml(sub?.TuNhanXet || 'Không có')}</p>
     <p style="margin:4px 0">Nhận xét xác nhận: ${escHtml(sub?.NhanXetXN || '........................................')}</p>

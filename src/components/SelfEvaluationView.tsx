@@ -29,6 +29,7 @@ import {
   fmtNum,
   formatPeriodLabel,
   gradeTextColor,
+  round1,
   statusTextColor,
   toNum,
 } from '../lib/kpiEngine';
@@ -313,11 +314,18 @@ export function SelfEvaluationView({
               <span className={`font-semibold ${statusTextColor(status)}`}>{status}</span>
             </div>
             <p className="mt-1.5 text-[11px] text-slate-500">
-              Căn cứ: {ORG_INFO.documentCode} ({ORG_INFO.documentDate}) · Điểm mặc định:{' '}
+              Căn cứ: {ORG_INFO.documentCode} ({ORG_INFO.documentDate}) · Điểm mặc định (hệ số 0,85):{' '}
               <strong className="text-slate-700">
                 {fmtNum(SCORING_CONFIG.commonDefaultScore, 1)} +{' '}
-                {fmtNum(SCORING_CONFIG.specificDefaultScore, 1)} ={' '}
-                {fmtNum(SCORING_CONFIG.totalDefaultScore, 1)} / 100đ
+                {fmtNum(round1(computed.targetMaxII * SCORING_CONFIG.specificDefaultCoefficient), 1)} ={' '}
+                {fmtNum(
+                  round1(
+                    SCORING_CONFIG.commonDefaultScore +
+                      computed.targetMaxII * SCORING_CONFIG.specificDefaultCoefficient
+                  ),
+                  1
+                )}{' '}
+                / {fmtNum(computed.targetMaxTotal, 0)}đ
               </strong>
             </p>
           </div>
@@ -568,7 +576,8 @@ export function SelfEvaluationView({
               II. Tiêu chí đặc thù · {positionGroup.position_name}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Tối đa 70,0 điểm · Mặc định hệ số 0,85 (59,5đ) · Bắt buộc link Google Drive/Docs với các mục bắt buộc khi gửi đánh giá
+              Tối đa {fmtNum(computed.targetMaxII, 1)} điểm · Mặc định hệ số 0,85 (
+              {fmtNum(round1(computed.targetMaxII * SCORING_CONFIG.specificDefaultCoefficient), 1)}đ) · Bắt buộc link Google Drive/Docs với các mục bắt buộc khi gửi đánh giá
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -591,7 +600,7 @@ export function SelfEvaluationView({
               </>
             )}
             <span className="ml-1 text-sm font-semibold tabular-nums text-slate-900">
-              Cộng Phần II: {fmtNum(computed.sumII, 1)} / 70,0 đ
+              Cộng Phần II: {fmtNum(computed.sumII, 1)} / {fmtNum(computed.targetMaxII, 1)} đ
             </span>
           </div>
         </div>
@@ -622,9 +631,7 @@ export function SelfEvaluationView({
                       <span>{task.title}</span>
                       <span className="text-xs font-normal text-slate-500">
                         {task.is_team_lead_bonus ? (
-                          `(tối đa ${task.max_score}đ · chuyển từ mục 4.1 · không bắt buộc)`
-                        ) : task.code === '4.1' && items.some((x) => x.isTeamLeadBonus && x.active) ? (
-                          `(tối đa ${fmtNum(res.effMax, 0)}đ · đã chuyển 3đ sang mục ${items.find((x) => x.isTeamLeadBonus)?.code || '4.10'})`
+                          `(cộng tối đa +${task.max_score}đ · chỉ dành cho Tổ trưởng)`
                         ) : (
                           <>
                             (tối đa {task.max_score}đ
@@ -733,7 +740,7 @@ export function SelfEvaluationView({
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                     />
                     {task.is_team_lead_bonus
-                      ? 'Có phát sinh (Tổ trưởng · không bắt buộc)'
+                      ? 'Là Tổ trưởng chuyên môn (+3đ · không chọn tối đa 97đ)'
                       : 'Có phát sinh'}
                   </label>
 
@@ -862,7 +869,10 @@ export function SelfEvaluationView({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span className="text-xl font-bold tabular-nums text-blue-700">
               {fmtNum(computed.total, 1)}
-              <span className="text-sm font-normal text-slate-500"> / 100đ</span>
+              <span className="text-sm font-normal text-slate-500">
+                {' '}
+                / {fmtNum(computed.targetMaxTotal, 0)}đ
+              </span>
             </span>
             <span className={`text-sm font-semibold ${gradeTextColor(computed.grade)}`}>
               {computed.grade}

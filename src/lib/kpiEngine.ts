@@ -146,28 +146,16 @@ export function computeEvaluation(
   totalWorkDays: number
 ) {
   const teamLeadItem = items.find((i) => i.section === 'II' && i.isTeamLeadBonus);
-  const shiftFrom41 =
-    teamLeadItem && teamLeadItem.active ? Number(teamLeadItem.maxPoints || 0) : 0;
-
-  const effBaseMaxMap: Record<string, number> = {};
-  for (const i of items) {
-    if (i.section === 'I') {
-      effBaseMaxMap[i.code] = Number(i.maxPoints || 0);
-    } else if (i.isTeamLeadBonus) {
-      effBaseMaxMap[i.code] = i.active ? Number(i.maxPoints || 0) : 0;
-    } else if (i.code === '4.1') {
-      effBaseMaxMap[i.code] = i.active
-        ? Math.max(0, Number(i.maxPoints || 0) - shiftFrom41)
-        : 0;
-    } else {
-      effBaseMaxMap[i.code] = i.active ? Number(i.maxPoints || 0) : 0;
-    }
-  }
+  const targetMaxII =
+    teamLeadItem && !teamLeadItem.active
+      ? Math.max(0, SCORING_CONFIG.specificMaxScore - Number(teamLeadItem.maxPoints || 0))
+      : SCORING_CONFIG.specificMaxScore;
+  const targetMaxTotal = round1(SCORING_CONFIG.commonMaxScore + targetMaxII);
 
   const activeSumII = items
     .filter((i) => i.section === 'II' && i.active)
-    .reduce((sum, i) => sum + (effBaseMaxMap[i.code] || 0), 0);
-  const scaleII = activeSumII > 0 ? SCORING_CONFIG.specificMaxScore / activeSumII : 1;
+    .reduce((sum, i) => sum + Number(i.maxPoints || 0), 0);
+  const scaleII = activeSumII > 0 ? targetMaxII / activeSumII : 1;
 
   let sumI = 0;
   let sumII = 0;
@@ -183,7 +171,7 @@ export function computeEvaluation(
     const effMax =
       it.section === 'II'
         ? active
-          ? (effBaseMaxMap[it.code] || 0) * scaleII
+          ? Number(it.maxPoints || 0) * scaleII
           : 0
         : it.maxPoints;
     const ev = it.evidence.trim();
@@ -245,7 +233,7 @@ export function computeEvaluation(
 
   const rI = round1(sumI);
   const rII = round1(sumII);
-  const total = round1(Math.min(SCORING_CONFIG.totalMaxScore, rI + rII));
+  const total = round1(Math.min(targetMaxTotal, rI + rII));
   const grade = calcGrade(total, workDays, totalWorkDays, minCoef);
   const cappedByMinCoef =
     total >= 90 && minCoef < SCORING_CONFIG.minCriterionForExcellent;
@@ -260,6 +248,8 @@ export function computeEvaluation(
     cappedByMinCoef,
     belowThresholdCodes,
     scaleII,
+    targetMaxII,
+    targetMaxTotal,
     missingCodes,
     invalidUrlCodes,
     missingBonusCodes,

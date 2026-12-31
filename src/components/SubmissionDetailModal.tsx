@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, FileText, X } from 'lucide-react';
-import { getPositionLabel } from '../data/kpiData';
+import { getPositionGroup, getPositionLabel } from '../data/kpiData';
 import { fmtNum, gradeTextColor, statusTextColor } from '../lib/kpiEngine';
 import { getCriterionMeta } from '../lib/pl3Export';
 import type { KpiPeriod, KpiUser, ScoreRecord, SubmissionRecord } from '../types/kpi';
@@ -38,6 +38,14 @@ export function SubmissionDetailModal({
     onAction(action, comment.trim());
   };
 
+  const posGroup = getPositionGroup(user.Khung, user.VaiTro);
+  const teamLeadDef = posGroup.items.find((t) => t.is_team_lead_bonus);
+  const hasActiveTeamLead = Boolean(
+    teamLeadDef &&
+      scores.some((x) => x.Phan === 'II' && x.MaTieuChi === teamLeadDef.code && x.CoPhatSinh)
+  );
+  const maxTotal = teamLeadDef && !hasActiveTeamLead ? 100 - teamLeadDef.max_score : 100;
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-6">
       <div className="w-full max-w-4xl rounded-xl border border-slate-200 bg-white p-5">
@@ -66,7 +74,8 @@ export function SubmissionDetailModal({
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-800">
           <span>
-            Tổng điểm: <strong className="tabular-nums">{fmtNum(submission.TongDiem, 1)}</strong> / 100
+            Tổng điểm: <strong className="tabular-nums">{fmtNum(submission.TongDiem, 1)}</strong> /{' '}
+            {maxTotal}
           </span>
           <span className="tabular-nums text-slate-500">
             (I: {fmtNum(submission.DiemPhanI, 1)} · II: {fmtNum(submission.DiemPhanII, 1)})
@@ -92,15 +101,7 @@ export function SubmissionDetailModal({
             <tbody className="divide-y divide-slate-100">
               {scores.map((r) => {
                 const meta = getCriterionMeta('II' === r.Phan ? 'II' : 'I', r.MaTieuChi, user.Khung, user.VaiTro);
-                const teamLeadShift = scores.reduce((sum, x) => {
-                  if (x.Phan !== 'II' || !x.CoPhatSinh) return sum;
-                  const xm = getCriterionMeta('II', x.MaTieuChi, user.Khung, user.VaiTro);
-                  return xm.isTeamLeadBonus ? sum + xm.maxPoints : sum;
-                }, 0);
-                const displayMax =
-                  r.Phan === 'II' && r.MaTieuChi === '4.1' && r.CoPhatSinh
-                    ? Math.max(0, meta.maxPoints - teamLeadShift)
-                    : meta.maxPoints;
+                const displayMax = meta.maxPoints;
                 return (
                   <tr key={`${r.Phan}-${r.MaTieuChi}`} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2 font-mono font-medium text-slate-700">

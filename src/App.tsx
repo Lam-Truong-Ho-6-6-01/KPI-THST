@@ -392,8 +392,10 @@ export default function App() {
       const teamLeadScoreRec = teamLeadDef
         ? payload.scoreRecords.find((r) => r.Phan === 'II' && r.MaTieuChi === teamLeadDef.code)
         : undefined;
-      const shiftFrom41 =
-        teamLeadDef && teamLeadScoreRec?.CoPhatSinh ? teamLeadDef.max_score : 0;
+      const targetMaxII =
+        teamLeadDef && !teamLeadScoreRec?.CoPhatSinh
+          ? Math.max(0, 70 - teamLeadDef.max_score)
+          : 70;
       const taskMax = new Map(posGroup.items.map((t) => [t.code, t.max_score]));
       const taskReqEv = new Map(
         posGroup.items.map((t) => [t.code, t.require_evidence !== false])
@@ -403,17 +405,14 @@ export default function App() {
           r.Phan === 'I'
             ? commonMax.get(r.MaTieuChi) || 0
             : taskMax.get(r.MaTieuChi) || 0;
-        const maxPoints =
-          r.Phan === 'II' && r.MaTieuChi === '4.1' && r.CoPhatSinh
-            ? Math.max(0, baseMax - shiftFrom41)
-            : r.Phan === 'II' && teamLeadDef && r.MaTieuChi === teamLeadDef.code && !r.CoPhatSinh
-              ? 0
-              : baseMax;
         return {
           section: r.Phan,
           code: r.MaTieuChi,
-          maxPoints,
+          maxPoints: baseMax,
           active: r.Phan === 'I' ? true : r.CoPhatSinh,
+          isTeamLeadBonus: Boolean(
+            r.Phan === 'II' && teamLeadDef && r.MaTieuChi === teamLeadDef.code
+          ),
           requireEvidence:
             r.Phan === 'I' ? false : taskReqEv.get(r.MaTieuChi) !== false,
           assigned: r.SoDuocGiao || 0,
@@ -436,6 +435,7 @@ export default function App() {
           totalWorkDays: payload.totalWorkDays,
           selfComment: payload.selfComment,
           positionId: payload.positionId,
+          targetMaxII,
           items,
         },
       });
