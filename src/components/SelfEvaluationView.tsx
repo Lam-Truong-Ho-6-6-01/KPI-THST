@@ -370,7 +370,7 @@ export function SelfEvaluationView({
                   ),
                   1
                 )}{' '}
-                / {fmtNum(computed.targetMaxTotal, 0)}đ
+                / 100đ
               </strong>
             </p>
           </div>
@@ -1013,7 +1013,7 @@ export function SelfEvaluationView({
               {fmtNum(computed.total, 1)}
               <span className="text-sm font-normal text-slate-500">
                 {' '}
-                / {fmtNum(computed.targetMaxTotal, 0)}đ
+                / 100đ
               </span>
             </span>
             <span className={`text-sm font-semibold ${gradeTextColor(computed.grade)}`}>

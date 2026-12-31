@@ -67,7 +67,6 @@ export function PL3Modal({
       )
     : false;
   const maxII = teamLeadDef && !hasTeamLead ? Math.max(0, 70 - teamLeadDef.max_score) : 70;
-  const maxTotal = 30 + maxII;
   const roleUpper = String(user.VaiTro || '').toUpperCase();
   const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
     ? 'PHÓ HIỆU TRƯỞNG'
@@ -373,7 +372,7 @@ export function PL3Modal({
           </p>
           <p className="my-1">
             Tổng điểm (Phần I + Phần II):{' '}
-            <strong>{fmtNum(submission?.TongDiem ?? 0, 1)} / {maxTotal} điểm</strong> &nbsp;&nbsp;&nbsp;
+            <strong>{fmtNum(submission?.TongDiem ?? 0, 1)} / 100 điểm</strong> &nbsp;&nbsp;&nbsp;
             Xếp loại: <strong>{submission?.XepLoai || 'Chưa xếp loại'}</strong>
           </p>
           <p className="my-1">

@@ -150,7 +150,6 @@ export function buildPL3DocumentHtml(
       )
     : false;
   const maxII = teamLeadDef && !hasTeamLead ? Math.max(0, 70 - teamLeadDef.max_score) : 70;
-  const maxTotal = 30 + maxII;
   const roleUpper = String(user.VaiTro || '').toUpperCase();
   const roleTitle = roleUpper.includes('TỔ TRƯỞNG')
     ? 'PHÓ HIỆU TRƯỞNG'
@@ -222,7 +221,7 @@ export function buildPL3DocumentHtml(
     </table>
 
     <p style="margin:10px 0 4px"><b>III. Tổng hợp kết quả đánh giá, xếp loại</b></p>
-    <p style="margin:4px 0">Tổng điểm (Phần I + Phần II): <b>${fmtNum(sub?.TongDiem ?? 0, 1)} / ${maxTotal} điểm</b> &nbsp;&nbsp;&nbsp; Xếp loại: <b>${escHtml(sub?.XepLoai || 'Chưa xếp loại')}</b></p>
+    <p style="margin:4px 0">Tổng điểm (Phần I + Phần II): <b>${fmtNum(sub?.TongDiem ?? 0, 1)} / 100 điểm</b> &nbsp;&nbsp;&nbsp; Xếp loại: <b>${escHtml(sub?.XepLoai || 'Chưa xếp loại')}</b></p>
     <p style="margin:4px 0">Trạng thái phiếu: <b>${escHtml(sub?.TrangThai || 'Nháp')}</b></p>
     <p style="margin:4px 0">Tự nhận xét: ${escHtml(sub?.TuNhanXet || 'Không có')}</p>
     <p style="margin:4px 0">Nhận xét xác nhận: ${escHtml(sub?.NhanXetXN || '........................................')}</p>
