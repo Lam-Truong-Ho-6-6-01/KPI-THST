@@ -209,10 +209,21 @@ export function PL3Modal({
             <strong>{roleDisplay}</strong>
           </p>
           <p className="mb-3 mt-1">
-            Đơn vị/Tổ: <strong>{user.ToNhom}</strong> &nbsp;&nbsp;&nbsp; Ngày công:{' '}
+            Đơn vị/Tổ: <strong>{user.ToNhom}</strong> &nbsp;&nbsp;&nbsp; Số ngày làm việc thực tế:{' '}
             <strong>
-              {submission?.NgayCong ?? 0}/{submission?.NgayLamViec ?? 0}
-            </strong>
+              {fmtNum(submission?.NgayCong ?? 0, (submission?.NgayCong ?? 0) % 1 !== 0 ? 1 : 0)}/
+              {fmtNum(submission?.NgayLamViec ?? 0, (submission?.NgayLamViec ?? 0) % 1 !== 0 ? 1 : 0)}
+            </strong>{' '}
+            <span>
+              (Nghỉ:{' '}
+              {fmtNum(
+                Math.max(0, (submission?.NgayLamViec ?? 0) - (submission?.NgayCong ?? 0)),
+                Math.max(0, (submission?.NgayLamViec ?? 0) - (submission?.NgayCong ?? 0)) % 1 !== 0
+                  ? 1
+                  : 0
+              )}{' '}
+              ngày)
+            </span>
           </p>
 
           <p className="mb-1 mt-2">
@@ -297,8 +308,9 @@ export function PL3Modal({
                         {meta.title}
                         {r.SoDuocGiao > 0 && (
                           <div className="text-[11px] italic">
-                            ({fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/
-                            {fmtNum(r.SoDuocGiao, 0)} tiết/tuần)
+                            {meta.isAttendanceCriterion
+                              ? `(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, r.SoDuocGiao % 1 !== 0 ? 1 : 0)} ngày · nghỉ ${fmtNum(Math.max(0, r.SoDuocGiao - r.SoHoanThanh), Math.max(0, r.SoDuocGiao - r.SoHoanThanh) % 1 !== 0 ? 1 : 0)} ngày)`
+                              : `(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)`}
                           </div>
                         )}
                       </td>

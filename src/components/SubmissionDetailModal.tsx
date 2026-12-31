@@ -60,8 +60,14 @@ export function SubmissionDetailModal({
               Phiếu {period.Thang} · {user.HoTen}
             </h3>
             <p className="mt-0.5 text-xs text-slate-600">
-              {user.ToNhom} · {getPositionLabel(user.Khung, user.VaiTro)} · Ngày công{' '}
-              {submission.NgayCong}/{submission.NgayLamViec} ·{' '}
+              {user.ToNhom} · {getPositionLabel(user.Khung, user.VaiTro)} · Ngày làm việc thực tế{' '}
+              {fmtNum(submission.NgayCong, submission.NgayCong % 1 !== 0 ? 1 : 0)}/
+              {fmtNum(submission.NgayLamViec, submission.NgayLamViec % 1 !== 0 ? 1 : 0)} (nghỉ{' '}
+              {fmtNum(
+                Math.max(0, submission.NgayLamViec - submission.NgayCong),
+                Math.max(0, submission.NgayLamViec - submission.NgayCong) % 1 !== 0 ? 1 : 0
+              )}{' '}
+              ngày) ·{' '}
               <span className={`font-semibold ${statusTextColor(submission.TrangThai)}`}>
                 {submission.TrangThai}
               </span>
@@ -121,7 +127,9 @@ export function SubmissionDetailModal({
                       <div>{meta.title}</div>
                       {r.Phan === 'II' && r.SoDuocGiao > 0 && (
                         <div className="mt-0.5 text-[11px] tabular-nums text-blue-700">
-                          Số tiết: {fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/{fmtNum(r.SoDuocGiao, 0)} tiết/tuần
+                          {meta.isAttendanceCriterion
+                            ? `Ngày làm việc thực tế: ${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, r.SoDuocGiao % 1 !== 0 ? 1 : 0)} ngày (nghỉ ${fmtNum(Math.max(0, r.SoDuocGiao - r.SoHoanThanh), Math.max(0, r.SoDuocGiao - r.SoHoanThanh) % 1 !== 0 ? 1 : 0)} ngày)`
+                            : `Số tiết: ${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần`}
                         </div>
                       )}
                     </td>

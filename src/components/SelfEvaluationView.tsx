@@ -22,8 +22,10 @@ import {
 } from '../data/kpiData';
 import { isTeamLeadUser } from '../lib/auth';
 import {
+  DEFAULT_QUARTER_WORK_DAYS,
   MIN_TEACHING_PERIODS_PER_WEEK,
   buildScoreRecords,
+  calcAttendanceCoef,
   calcTeachingPeriodsCoef,
   computeEvaluation,
   fmtNum,
@@ -143,22 +145,31 @@ export function SelfEvaluationView({
                   : '';
       const sv = map[t.code] || (legacyCode ? map[legacyCode] : undefined);
       const isTeacherPeriods = pos === 'giao_vien_tieu_hoc' && t.code === '4.1';
+      const isAttendance = Boolean(t.is_attendance_criterion);
       const hasSavedPeriods = Boolean(sv && (sv.SoDuocGiao > 0 || sv.SoHoanThanh > 0));
+      const baseTotalDays = submission?.NgayLamViec ?? DEFAULT_QUARTER_WORK_DAYS;
+      const baseWorkDays = submission?.NgayCong ?? baseTotalDays;
       const assigned = isTeacherPeriods
         ? sv && sv.SoDuocGiao > 0
           ? sv.SoDuocGiao
           : MIN_TEACHING_PERIODS_PER_WEEK
-        : 0;
+        : isAttendance
+          ? baseTotalDays
+          : 0;
       const completed = isTeacherPeriods
         ? hasSavedPeriods
           ? sv!.SoHoanThanh
           : MIN_TEACHING_PERIODS_PER_WEEK
-        : 0;
+        : isAttendance
+          ? baseWorkDays
+          : 0;
       const coefNum = sv
         ? sv.HeSoChot || sv.HeSoCoBan
         : isTeacherPeriods
           ? calcTeachingPeriodsCoef(completed, assigned)
-          : t.default_coefficient;
+          : isAttendance
+            ? calcAttendanceCoef(completed, assigned)
+            : t.default_coefficient;
       return {
         section: 'II',
         code: t.code,
@@ -175,6 +186,7 @@ export function SelfEvaluationView({
         note: sv ? sv.GhiChu : '',
         requireEvidence: t.require_evidence !== false,
         isTeamLeadBonus: Boolean(t.is_team_lead_bonus),
+        isAttendanceCriterion: isAttendance,
       };
     });
 
@@ -184,16 +196,23 @@ export function SelfEvaluationView({
   const [items, setItems] = useState<EvaluationDraftItem[]>(() =>
     buildInitialItems(defaultPositionId)
   );
-  const [workDays, setWorkDays] = useState<number>(submission?.NgayCong ?? 63);
-  const [totalWorkDays, setTotalWorkDays] = useState<number>(submission?.NgayLamViec ?? 63);
+  const initTotalWorkDays = submission?.NgayLamViec ?? 63;
+  const initWorkDays = submission?.NgayCong ?? initTotalWorkDays;
+  const [totalWorkDays, setTotalWorkDays] = useState<number>(initTotalWorkDays);
+  const [daysOff, setDaysOff] = useState<number>(
+    Math.max(0, round1(initTotalWorkDays - initWorkDays))
+  );
+  const workDays = round1(Math.max(0, totalWorkDays - daysOff));
   const [selfComment, setSelfComment] = useState<string>(submission?.TuNhanXet ?? '');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   useEffect(() => {
     setItems(buildInitialItems(positionId));
-    setWorkDays(submission?.NgayCong ?? 63);
-    setTotalWorkDays(submission?.NgayLamViec ?? 63);
+    const nextTotal = submission?.NgayLamViec ?? 63;
+    const nextWork = submission?.NgayCong ?? nextTotal;
+    setTotalWorkDays(nextTotal);
+    setDaysOff(Math.max(0, round1(nextTotal - nextWork)));
     setSelfComment(submission?.TuNhanXet ?? '');
     setFeedback(null);
     setConfirmSubmit(false);
@@ -214,6 +233,24 @@ export function SelfEvaluationView({
     if (feedback?.type === 'err') setFeedback(null);
   };
 
+  const syncAttendanceToItems = (nextTotal: number, nextDaysOff: number) => {
+    const clampedOff = Math.min(nextTotal, Math.max(0, nextDaysOff));
+    const nextWork = round1(Math.max(0, nextTotal - clampedOff));
+    const nextCoef = calcAttendanceCoef(nextWork, nextTotal)
+      .toFixed(2)
+      .replace('.', ',');
+    setTotalWorkDays(nextTotal);
+    setDaysOff(clampedOff);
+    setItems((prev) =>
+      prev.map((it) =>
+        it.isAttendanceCriterion
+          ? { ...it, assigned: nextTotal, completed: nextWork, coefficient: nextCoef }
+          : it
+      )
+    );
+    if (feedback?.type === 'err') setFeedback(null);
+  };
+
   const resetSectionDefaults = (section: 'I' | 'II') => {
     const defVal =
       section === 'I'
@@ -228,6 +265,14 @@ export function SelfEvaluationView({
             assigned: MIN_TEACHING_PERIODS_PER_WEEK,
             completed: MIN_TEACHING_PERIODS_PER_WEEK,
             coefficient: defVal,
+          };
+        }
+        if (section === 'II' && it.isAttendanceCriterion) {
+          return {
+            ...it,
+            assigned: totalWorkDays,
+            completed: workDays,
+            coefficient: calcAttendanceCoef(workDays, totalWorkDays).toFixed(2).replace('.', ','),
           };
         }
         return { ...it, coefficient: defVal };
@@ -377,27 +422,51 @@ export function SelfEvaluationView({
             </div>
 
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-              Ngày công
-              <input
-                type="number"
-                min={0}
-                disabled={locked}
-                value={workDays}
-                onChange={(e) => setWorkDays(Math.max(0, Number(e.target.value) || 0))}
-                className="h-9 w-20 rounded-lg border border-slate-300 px-2.5 text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
               Chuẩn quý
               <input
                 type="number"
                 min={1}
                 disabled={locked}
                 value={totalWorkDays}
-                onChange={(e) => setTotalWorkDays(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) => {
+                  const nextTotal = Math.max(1, Number(e.target.value) || 1);
+                  syncAttendanceToItems(nextTotal, Math.min(daysOff, nextTotal));
+                }}
                 className="h-9 w-20 rounded-lg border border-slate-300 px-2.5 text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
               />
             </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+              Số ngày nghỉ
+              <input
+                type="number"
+                min={0}
+                max={totalWorkDays}
+                step={0.5}
+                disabled={locked}
+                value={daysOff}
+                onChange={(e) => {
+                  const raw = Number(e.target.value);
+                  const clamped = Number.isFinite(raw)
+                    ? Math.min(totalWorkDays, Math.max(0, raw))
+                    : 0;
+                  syncAttendanceToItems(totalWorkDays, clamped);
+                }}
+                className="h-9 w-20 rounded-lg border border-slate-300 px-2.5 text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+              />
+            </label>
+            <div className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+              <span>Ngày làm việc thực tế</span>
+              <div
+                title="Tự động tính = Chuẩn quý - Số ngày nghỉ"
+                className={`flex h-9 items-center whitespace-nowrap rounded-lg border px-2.5 text-sm font-semibold tabular-nums ${
+                  totalWorkDays > 0 && workDays / totalWorkDays < 0.5
+                    ? 'border-rose-300 bg-rose-50 text-rose-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                {fmtNum(workDays, workDays % 1 !== 0 ? 1 : 0)} / {fmtNum(totalWorkDays, totalWorkDays % 1 !== 0 ? 1 : 0)} ngày
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => onOpenPL3(user.Email, selectedPeriod)}
@@ -474,6 +543,13 @@ export function SelfEvaluationView({
           <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
             Phiếu đã được phê duyệt bởi{' '}
             <span className="font-semibold">{submission?.NguoiPheDuyet}</span>.
+          </div>
+        )}
+        {totalWorkDays > 0 && workDays / totalWorkDays < 0.5 && (
+          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <span className="font-semibold">Lưu ý ngày làm việc thực tế:</span>{' '}
+            {fmtNum(workDays, workDays % 1 !== 0 ? 1 : 0)}/{fmtNum(totalWorkDays, totalWorkDays % 1 !== 0 ? 1 : 0)} ngày
+            {' '}(dưới 50% chuẩn quý) nên kết quả tạm tính là <strong>Không xếp loại</strong>.
           </div>
         )}
       </section>
@@ -720,6 +796,80 @@ export function SelfEvaluationView({
                             type="button"
                             onClick={() => updateItem(task.code, { coefficient: autoCoefStr })}
                             className="whitespace-nowrap rounded border border-blue-300 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
+                          >
+                            Chấm lại ({autoCoefStr})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Attendance days input & auto-grading for actual working days criterion */}
+                {task.is_attendance_criterion && it.active && (() => {
+                  const pct = totalWorkDays > 0 ? (workDays / totalWorkDays) * 100 : 0;
+                  const autoCoef = calcAttendanceCoef(workDays, totalWorkDays);
+                  const autoCoefStr = autoCoef.toFixed(2).replace('.', ',');
+                  const manualOverride = Math.abs(currentCoef - autoCoef) > 0.005;
+                  const workDec = workDays % 1 !== 0 ? 1 : 0;
+                  const totalDec = totalWorkDays % 1 !== 0 ? 1 : 0;
+                  const offDec = daysOff % 1 !== 0 ? 1 : 0;
+
+                  return (
+                    <div className="mt-3 flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800">
+                          Số ngày nghỉ
+                          <input
+                            type="number"
+                            min={0}
+                            max={totalWorkDays}
+                            step={0.5}
+                            disabled={locked}
+                            value={daysOff}
+                            onChange={(e) => {
+                              const raw = Number(e.target.value);
+                              const clamped = Number.isFinite(raw)
+                                ? Math.min(totalWorkDays, Math.max(0, raw))
+                                : 0;
+                              syncAttendanceToItems(totalWorkDays, clamped);
+                            }}
+                            className="h-8 w-20 rounded-md border border-emerald-300 bg-white px-2 text-center font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none disabled:bg-slate-100"
+                          />
+                        </label>
+                        <span className="text-xs text-slate-700">
+                          Thực tế:{' '}
+                          <strong className="tabular-nums text-slate-900">
+                            {fmtNum(workDays, workDec)}/{fmtNum(totalWorkDays, totalDec)}
+                          </strong>{' '}
+                          ngày ·{' '}
+                          <strong className="tabular-nums text-slate-900">
+                            {fmtNum(pct, 1)}%
+                          </strong>
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {daysOff === 0 ? (
+                          <span className="font-medium text-emerald-700">
+                            Làm việc đủ chuẩn {fmtNum(workDays, workDec)}/{fmtNum(totalWorkDays, totalDec)} ngày → tự chấm hệ số {autoCoefStr}
+                          </span>
+                        ) : (
+                          <span
+                            className={`font-medium ${
+                              autoCoef < SCORING_CONFIG.minCriterionForExcellent
+                                ? 'text-rose-700'
+                                : 'text-amber-700'
+                            }`}
+                          >
+                            Nghỉ {fmtNum(daysOff, offDec)} ngày → tự chấm hệ số {autoCoefStr}
+                          </span>
+                        )}
+                        {manualOverride && !locked && (
+                          <button
+                            type="button"
+                            onClick={() => updateItem(task.code, { coefficient: autoCoefStr })}
+                            className="whitespace-nowrap rounded border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
                           >
                             Chấm lại ({autoCoefStr})
                           </button>

@@ -136,6 +136,18 @@ export function calcTeachingPeriodsCoef(
   return round2(clamp((done / req) * SCORING_CONFIG.specificDefaultCoefficient, 0, SCORING_CONFIG.specificDefaultCoefficient));
 }
 
+export const DEFAULT_QUARTER_WORK_DAYS = 63;
+
+export function calcAttendanceCoef(
+  actualDays: number,
+  standardDays: number = DEFAULT_QUARTER_WORK_DAYS
+): number {
+  const req = Math.max(1, Number(standardDays) || DEFAULT_QUARTER_WORK_DAYS);
+  const done = Math.max(0, Math.min(req, Number(actualDays) || 0));
+  if (done <= 0) return 0;
+  return round2(clamp(done / req, 0, 1));
+}
+
 export function formatNow(): string {
   const d = new Date();
   const pad = (x: number) => String(x).padStart(2, '0');

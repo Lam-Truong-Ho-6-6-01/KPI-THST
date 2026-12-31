@@ -76,6 +76,7 @@ export interface SpecificCriterion {
   evidence: string;
   require_evidence?: boolean;
   is_team_lead_bonus?: boolean;
+  is_attendance_criterion?: boolean;
 }
 
 export interface PositionGroup {
@@ -182,6 +183,7 @@ export interface EvaluationDraftItem {
   note: string;
   requireEvidence?: boolean;
   isTeamLeadBonus?: boolean;
+  isAttendanceCriterion?: boolean;
 }
 
 export interface KpiStore {

@@ -1222,26 +1222,47 @@ const EXCLUDED_FROM_TEAM_LEAD_BONUS = new Set<PositionId>([
   'phuc_vu_ban_tru',
 ]);
 
+export const ATTENDANCE_CRITERION = {
+  code: '4.11',
+  title: 'Số ngày làm việc thực tế',
+  description:
+    'Tự động tính số ngày làm việc thực tế = Chuẩn quý − Số ngày nghỉ (nhập số ngày nghỉ). Hệ số tự tính theo tỷ lệ ngày làm việc thực tế / chuẩn quý.',
+  max_score: 5,
+  default_coefficient: 1.0,
+  default_score: 5,
+  evidence: 'Bảng chấm công, đơn xin nghỉ phép (nếu có).',
+  require_evidence: false,
+  is_attendance_criterion: true,
+};
+
+const EXCLUDED_FROM_ATTENDANCE_CRITERION = new Set<PositionId>([
+  'hieu_truong',
+  'pho_hieu_truong',
+]);
+
 export function getPositionGroup(
   khung?: KhungCode | string | null,
   vaiTro?: string | null
 ): PositionGroup {
   const id = resolvePositionId(khung, vaiTro);
   const base = SPECIFIC_POSITIONS.find((p) => p.position_id === id) || SPECIFIC_POSITIONS[0];
-  if (EXCLUDED_FROM_TEAM_LEAD_BONUS.has(base.position_id)) {
-    return base;
+  const items = [...base.items];
+
+  if (!EXCLUDED_FROM_TEAM_LEAD_BONUS.has(base.position_id)) {
+    items.push({
+      ...TEAM_LEAD_CRITERION,
+      code: `4.${items.length + 1}`,
+    });
   }
-  const nextIndex = base.items.length + 1;
-  return {
-    ...base,
-    items: [
-      ...base.items,
-      {
-        ...TEAM_LEAD_CRITERION,
-        code: `4.${nextIndex}`,
-      },
-    ],
-  };
+
+  if (!EXCLUDED_FROM_ATTENDANCE_CRITERION.has(base.position_id)) {
+    items.push({
+      ...ATTENDANCE_CRITERION,
+      code: `4.${items.length + 1}`,
+    });
+  }
+
+  return items.length === base.items.length ? base : { ...base, items };
 }
 
 export function getPositionLabel(khung?: KhungCode | string | null, vaiTro?: string | null): string {

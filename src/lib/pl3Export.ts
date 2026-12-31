@@ -62,6 +62,7 @@ export function getCriterionMeta(
       maxPoints: found ? found.DiemToiDa : 0,
       requireEvidence: false,
       isTeamLeadBonus: false,
+      isAttendanceCriterion: false,
     };
   }
 
@@ -83,6 +84,7 @@ export function getCriterionMeta(
     maxPoints: found ? found.max_score : 0,
     requireEvidence: found ? found.require_evidence !== false : true,
     isTeamLeadBonus: Boolean(found?.is_team_lead_bonus),
+    isAttendanceCriterion: Boolean(found?.is_attendance_criterion),
   };
 }
 
@@ -138,13 +140,15 @@ export function buildPL3DocumentHtml(
         .map((r) => {
           const meta = getCriterionMeta('II', r.MaTieuChi, user.Khung, user.VaiTro);
           const displayMax = meta.maxPoints;
-          const periodsInfo =
+          const subInfo =
             r.SoDuocGiao > 0
-              ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
+              ? meta.isAttendanceCriterion
+                ? `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, r.SoDuocGiao % 1 !== 0 ? 1 : 0)} ngày · nghỉ ${fmtNum(Math.max(0, r.SoDuocGiao - r.SoHoanThanh), Math.max(0, r.SoDuocGiao - r.SoHoanThanh) % 1 !== 0 ? 1 : 0)} ngày)</i>`
+                : `<br><i style="font-size:10pt">(${fmtNum(r.SoHoanThanh, r.SoHoanThanh % 1 !== 0 ? 1 : 0)}/${fmtNum(r.SoDuocGiao, 0)} tiết/tuần)</i>`
               : '';
           return `<tr>
             <td style="text-align:center">${escHtml(meta.code)}</td>
-            <td>${escHtml(meta.title)}${periodsInfo}</td>
+            <td>${escHtml(meta.title)}${subInfo}</td>
             <td style="text-align:center">${r.CoPhatSinh ? fmtNum(displayMax, 0) : 'KPS'}</td>
             <td style="text-align:center">${fmtNum(r.HeSoChot, 2)}</td>
             <td style="text-align:right">${fmtNum(r.Diem, 1)}</td>
@@ -163,7 +167,7 @@ export function buildPL3DocumentHtml(
     <p style="text-align:right;font-style:italic;margin:8px 0">${escHtml(ORG_INFO.location)}, ngày ..... tháng ..... năm .....</p>
     <p style="text-align:center;margin:10px 0"><b>Phụ lục III</b><br><b>PHIẾU THEO DÕI, ĐÁNH GIÁ VIÊN CHỨC, NGƯỜI LAO ĐỘNG ${escHtml(formatPeriodLabel(period).toUpperCase())}</b></p>
     <p style="margin:4px 0">Họ và tên: <b>${escHtml(user.HoTen)}</b> &nbsp;&nbsp;&nbsp; Chức danh/VTVL: <b>${escHtml(roleDisplay)}</b></p>
-    <p style="margin:4px 0 8px">Đơn vị/Tổ: <b>${escHtml(user.ToNhom)}</b> &nbsp;&nbsp;&nbsp; Ngày công: <b>${sub?.NgayCong ?? 0}/${sub?.NgayLamViec ?? 0}</b></p>
+    <p style="margin:4px 0 8px">Đơn vị/Tổ: <b>${escHtml(user.ToNhom)}</b> &nbsp;&nbsp;&nbsp; Số ngày làm việc thực tế: <b>${fmtNum(sub?.NgayCong ?? 0, (sub?.NgayCong ?? 0) % 1 !== 0 ? 1 : 0)}/${fmtNum(sub?.NgayLamViec ?? 0, (sub?.NgayLamViec ?? 0) % 1 !== 0 ? 1 : 0)}</b> (Nghỉ: ${fmtNum(Math.max(0, (sub?.NgayLamViec ?? 0) - (sub?.NgayCong ?? 0)), Math.max(0, (sub?.NgayLamViec ?? 0) - (sub?.NgayCong ?? 0)) % 1 !== 0 ? 1 : 0)} ngày)</p>
 
     <p style="margin:8px 0 4px"><b>I. Tiêu chí chung (tối đa 30 điểm)</b></p>
     <table style="width:100%;border-collapse:collapse;font-size:11.5pt" border="1" cellpadding="4">
