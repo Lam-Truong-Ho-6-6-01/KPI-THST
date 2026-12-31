@@ -792,7 +792,7 @@ function renderTasks(items, savedMap) {
         <label class="inline-check"><input type="checkbox" data-field="active" ${active ? 'checked' : ''} ${locked ? 'disabled' : ''}> Có phát sinh</label>
         <label>Số được giao<input type="number" min="0" data-field="assigned" value="${sv ? sv.SoDuocGiao : 0}" ${locked ? 'disabled' : ''}></label>
         <label>Số hoàn thành<input type="number" min="0" data-field="completed" value="${sv ? sv.SoHoanThanh : 0}" ${locked ? 'disabled' : ''}></label>
-        <label>Hệ số (mục MC)<input type="text" data-field="coef" value="${sv ? String(sv.HeSoCoBan).replace('.', ',') : '0,90'}" style="width:76px" ${locked ? 'disabled' : ''}></label>
+        <label>Hệ số (mục MC)<input type="text" data-field="coef" value="${sv ? String(sv.HeSoCoBan).replace('.', ',') : '0,85'}" style="width:76px" ${locked ? 'disabled' : ''}></label>
         <label style="flex:1 1 240px">Link minh chứng ${code === 'E.1' ? '(không bắt buộc)' : '(bắt buộc)'}<input type="text" data-field="evidence" placeholder="https://drive.google.com/..." value="${sv ? esc(sv.MinhChung || '') : ''}" ${locked ? 'disabled' : ''}></label>
       </div>
       <div class="fields">

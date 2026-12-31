@@ -1261,7 +1261,7 @@ function persistEvaluation_(payload, targetStatus, isSubmit, token) {
     const active = it.section === 'I' ? true : !!it.active;
     const effMax = (it.section === 'II') ? (active ? baseMax * scaleII : 0) : baseMax;
     const rawCoef = it.coefficient;
-    const defaultCoef = it.section === 'I' ? 0.85 : 0.90;
+    const defaultCoef = 0.85;
     const baseCoef = active
       ? ((rawCoef === undefined || rawCoef === null || rawCoef === '')
           ? defaultCoef

@@ -562,7 +562,7 @@ export function SelfEvaluationView({
               II. Tiêu chí đặc thù · {positionGroup.position_name}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Tối đa 70,0 điểm · Mặc định hệ số 0,90 (63,0đ) · Bắt buộc link Google Drive/Docs khi gửi đánh giá
+              Tối đa 70,0 điểm · Mặc định hệ số 0,85 (59,5đ) · Bắt buộc link Google Drive/Docs khi gửi đánh giá
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -573,7 +573,7 @@ export function SelfEvaluationView({
                   onClick={() => resetSectionDefaults('II')}
                   className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
-                  Mặc định 0,90
+                  Mặc định 0,85
                 </button>
                 <button
                   type="button"
